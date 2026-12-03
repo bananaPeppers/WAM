@@ -27,7 +27,10 @@ def build_default_service() -> AnalysisService:
         guard=PrivacyGuard(),
         analyzer=ThreatAnalyzer(),
         budget=AIBudgetManager(daily_limit=settings.get_ai_daily_limit()),
-        ai_client=GeminiClient(api_key=settings.get_gemini_api_key()),
+        ai_client=GeminiClient(
+            api_key=settings.get_gemini_api_key(),
+            model=settings.get_gemini_model(),
+        ),
     )
 
 

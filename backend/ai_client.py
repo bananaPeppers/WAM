@@ -8,6 +8,21 @@ text, or full URL.
 
 from __future__ import annotations
 
+import json
+import logging
+
+
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+GEMINI_TIMEOUT_MS = 8_000
+_LOGGER = logging.getLogger(__name__)
+_SYSTEM_INSTRUCTION = (
+    "You are a browser safety helper. In one or two plain sentences, suggest "
+    "what the user can check before signing in. Base your advice only on the "
+    "provided security flags. The flags cannot verify a site's identity or "
+    "safety. Do not assign a threat level, claim to have inspected the page, "
+    "or invent evidence."
+)
+
 
 class AIUnavailableError(Exception):
     """Raised when AI help cannot be provided (no key, quota, or network)."""
@@ -16,7 +31,9 @@ class AIUnavailableError(Exception):
 class GeminiClient:
     """Thin wrapper around Google Gemini. Disabled without an API key."""
 
-    def __init__(self, api_key: str | None = None, model: str = "gemini-1.5-flash") -> None:
+    def __init__(
+        self, api_key: str | None = None, model: str = DEFAULT_GEMINI_MODEL
+    ) -> None:
         self.api_key = api_key
         self.model = model
 
@@ -34,24 +51,40 @@ class GeminiClient:
             raise AIUnavailableError("No Gemini API key configured.")
 
         try:
-            # Lazy import so google-generativeai doesn't need to be installed
-            # when no key is configured.
-            import google.generativeai as genai  # type: ignore
+            from google import genai
+            from google.genai import errors, types
+        except ImportError:
+            _LOGGER.warning("Gemini SDK is unavailable.")
+            raise AIUnavailableError("Gemini SDK is unavailable.") from None
 
-            genai.configure(api_key=self.api_key)
-            model = genai.GenerativeModel(self.model)
-            prompt = (
-                "You are a browser safety helper. Using only these non-personal "
-                "security flags, explain in one or two plain sentences what a "
-                "non-technical user should check. Do not invent details.\n"
-                f"Flags: {safe_payload}"
-            )
-            response = model.generate_content(prompt)
-            text = (getattr(response, "text", "") or "").strip()
-            if not text:
-                raise AIUnavailableError("Gemini returned an empty response.")
-            return text
-        except AIUnavailableError:
-            raise
-        except Exception as error:  # network, auth, quota, import, ...
-            raise AIUnavailableError(f"Gemini call failed: {error}") from error
+        try:
+            with genai.Client(
+                api_key=self.api_key,
+                vertexai=False,
+                http_options=types.HttpOptions(
+                    timeout=GEMINI_TIMEOUT_MS,
+                    retry_options=types.HttpRetryOptions(attempts=1),
+                ),
+            ) as client:
+                response = client.models.generate_content(
+                    model=self.model,
+                    contents=json.dumps(safe_payload),
+                    config=types.GenerateContentConfig(
+                        system_instruction=_SYSTEM_INSTRUCTION,
+                        max_output_tokens=512,
+                    ),
+                )
+                text = (response.text or "").strip()
+        except errors.APIError as error:
+            # The status code is useful for troubleshooting. The exception
+            # message, response body, and request details must stay private.
+            _LOGGER.warning("Gemini API request failed (HTTP %d).", error.code)
+            raise AIUnavailableError("Gemini request failed.") from None
+        except Exception:
+            _LOGGER.warning("Gemini request or response processing failed.")
+            raise AIUnavailableError("Gemini request failed.") from None
+
+        if not text:
+            _LOGGER.warning("Gemini returned no explanation.")
+            raise AIUnavailableError("Gemini returned an empty response.")
+        return text

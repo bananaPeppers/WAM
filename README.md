@@ -109,10 +109,64 @@ python -m pip install PyMySQL
 (You can also provide the settings as environment variables: `WAM_DB_HOST`,
 `WAM_DB_PORT`, `WAM_DB_USER`, `WAM_DB_PASSWORD`, `WAM_DB_NAME`.)
 
-To enable real Gemini calls, set `GEMINI_API_KEY` in `config.py` (or the
-`WAM_GEMINI_API_KEY` environment variable) and
-`python -m pip install google-generativeai`. Without a key, WAM stays on
-local-only checks.
+## Gemini on the homelab
+
+The Docker image includes the Google Gen AI SDK. In the existing Ubuntu
+deployment checkout, pull the update and edit the existing git-ignored `.env`.
+Keep its database and network settings.
+
+```bash
+git pull --ff-only origin main
+chmod 600 .env
+nano .env
+```
+
+Set `WAM_GEMINI_API_KEY` to the key from Google AI Studio in that file.
+`WAM_GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. Leave
+`WAM_AI_DAILY_LIMIT=5` for five attempts per day in the backend worker.
+Failed attempts count toward the limit, and cached responses use no slot.
+The extension has a separate five-scan daily budget per installation.
+A blank key keeps WAM in local-only mode for ambiguous cases.
+
+```bash
+docker compose up -d --build --no-deps wam-backend
+docker compose ps wam-backend
+```
+
+Reload the updated unpacked extension from Chrome or Edge's extensions page.
+The extension shows the local result immediately and allows up to 12 seconds
+for the backend response. The Gemini SDK uses an 8-second HTTP timeout and
+one attempt per request.
+
+### Tests
+
+Run the default offline suite with mocked Gemini responses.
+
+```bash
+python -m pip install -r requirements-docker.txt
+python -m unittest discover -s backend/tests -v
+```
+
+For an optional live test, use the existing LAN URL and send a synthetic,
+ambiguous sign-in event through Flask. Run this after deploying, while the
+backend has a free daily slot. The first response should have `source: "ai"`,
+`level: "unclear"`, and a nonempty explanation. An identical second request
+should return `source: "ai-cached"`. If the first response is already cached,
+change the synthetic `link_count` and try again.
+
+```bash
+WAM_URL=http://192.168.50.20:8080/wam
+curl -fsS --max-time 15 "$WAM_URL/health"
+payload='{"event_type":"login_form","is_https":true,"has_password_field":true,"form_posts_cross_origin":false,"link_count":123}'
+for attempt in 1 2; do
+  curl -fsS --max-time 15 "$WAM_URL/analyze" \
+    -H 'Content-Type: application/json' --data "$payload"
+done
+```
+
+If you get `local-only`, read the response note and check
+`docker compose logs --tail=50 wam-backend`. Gemini warnings include only a
+generic failure message or an HTTP status code.
 
 ---
 

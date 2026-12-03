@@ -108,6 +108,7 @@
     toggle(els.explanation, aiExplained, aiExplained ? ("AI note: " + verdict.explanation) : "");
     toggle(els.note, verdict && verdict.note, verdict && verdict.note);
 
+    if (!settings) return;
     els.enabled.checked = settings.enabled;
     els.backendUrl.value = settings.backendUrl;
     var paused = settings.pausedHosts.indexOf(host) !== -1;
@@ -172,6 +173,13 @@
   }
 
   // --- Init ---
+  chrome.storage.onChanged.addListener(function (changes, area) {
+    var verdictArea = chrome.storage.session ? "session" : "local";
+    if (!activeTab || area !== verdictArea) return;
+    var change = changes["wam_tab_" + activeTab.id];
+    if (change) render(change.newValue);
+  });
+
   chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
     activeTab = tabs[0] || null;
     refresh();

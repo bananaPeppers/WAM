@@ -8,6 +8,7 @@ day doesn't have to come from the real system clock.
 from __future__ import annotations
 
 from datetime import date
+from threading import Lock
 from typing import Callable
 
 
@@ -19,6 +20,7 @@ class AIBudgetManager:
     ) -> None:
         self.daily_limit = daily_limit
         self._clock = clock or date.today
+        self._lock = Lock()
         self._count_by_day: dict[str, int] = {}
         self._cache: dict[str, object] = {}
 
@@ -27,17 +29,19 @@ class AIBudgetManager:
 
     def remaining(self) -> int:
         """Calls still allowed today (never negative)."""
-        used = self._count_by_day.get(self._today(), 0)
-        return max(0, self.daily_limit - used)
+        with self._lock:
+            used = self._count_by_day.get(self._today(), 0)
+            return max(0, self.daily_limit - used)
 
-    def can_call(self) -> bool:
-        """True when at least one AI call is still within today's budget."""
-        return self.remaining() > 0
-
-    def record_call(self) -> None:
-        """Count one AI call against today's budget."""
-        today = self._today()
-        self._count_by_day[today] = self._count_by_day.get(today, 0) + 1
+    def reserve_call(self) -> bool:
+        """Spend one slot before an attempt, even if the provider fails."""
+        with self._lock:
+            today = self._today()
+            used = self._count_by_day.get(today, 0)
+            if used >= self.daily_limit:
+                return False
+            self._count_by_day[today] = used + 1
+            return True
 
     def cache_get(self, key: str):
         """Return a cached result for ``key`` or ``None`` on a miss."""

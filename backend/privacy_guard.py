@@ -8,6 +8,7 @@ that object in the first place.
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, dataclass
 
 from url_utils import (
@@ -131,16 +132,7 @@ class SafeFeatureSummary:
 
     def cache_key(self) -> str:
         """A stable key for caching identical, repeated warnings."""
-        return "|".join(
-            str(part)
-            for part in (
-                self.event_type,
-                self.is_https,
-                self.has_password_field,
-                self.form_posts_cross_origin,
-                self.host_category,
-            )
-        )
+        return json.dumps(self.to_ai_payload(), sort_keys=True)
 
 
 class PrivacyGuard:

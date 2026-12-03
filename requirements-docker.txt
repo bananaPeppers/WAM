@@ -5,5 +5,4 @@
 PyMySQL>=1.1        # MariaDB / MySQL driver (used when WAM_DB_* is set)
 gunicorn>=21.2      # production WSGI server
 
-# Uncomment to enable real Gemini AI calls. Also set WAM_GEMINI_API_KEY.
-# google-generativeai>=0.7
+google-genai>=1.56  # Gemini SDK, used when WAM_GEMINI_API_KEY is set

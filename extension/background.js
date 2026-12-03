@@ -14,8 +14,10 @@ var DEFAULT_SETTINGS = {
 };
 var DEFAULT_BUDGET_LIMIT = 5;
 
-// Fail fast if the backend is slow/unreachable, so we fall back to local-only.
-var BACKEND_TIMEOUT_MS = 4000;
+// Allow for the backend's 8-second Gemini timeout plus LAN and server overhead.
+var BACKEND_TIMEOUT_MS = 12000;
+var pendingScans = new Map();
+var budgetQueue = Promise.resolve();
 
 // The ONLY raw-signal keys ever sent to the backend. Mirrors the backend's
 // ALLOWED_INPUT_FIELDS allow-list. `hostname` is used server-side to derive
@@ -68,6 +70,13 @@ function today() {
 
 // Per-install daily budget. Returns true if a call is allowed (and counts it).
 function spendBudget() {
+  // Serialize storage updates so simultaneous tabs cannot spend the same slot.
+  var next = budgetQueue.then(updateBudget);
+  budgetQueue = next.catch(function () {});
+  return next;
+}
+
+function updateBudget() {
   return new Promise(function (resolve) {
     chrome.storage.local.get("wam_budget", function (data) {
       var budget = data.wam_budget || { day: today(), count: 0, limit: DEFAULT_BUDGET_LIMIT };
@@ -99,8 +108,7 @@ function storeVerdict(tabId, verdict) {
   store.set(record);
 }
 
-function askBackend(backendUrl, payload) {
-  var controller = new AbortController();
+function askBackend(backendUrl, payload, controller) {
   var timer = setTimeout(function () { controller.abort(); }, BACKEND_TIMEOUT_MS);
   return fetch(backendUrl.replace(/\/+$/, "") + "/analyze", {
     method: "POST",
@@ -113,8 +121,9 @@ function askBackend(backendUrl, payload) {
   }).finally(function () { clearTimeout(timer); });
 }
 
-async function handleScan(signals, tabId) {
+async function handleScan(signals, tabId, controller) {
   var settings = await getSettings();
+  if (controller.signal.aborted) return;
   var hostname = signals.hostname || "";
 
   if (!settings.enabled || settings.pausedHosts.indexOf(hostname) !== -1) {
@@ -142,7 +151,10 @@ async function handleScan(signals, tabId) {
 
   // Optional AI help for unclear, non-protected login pages.
   if (local.needsAi && !summary.protected_mode && settings.backendUrl) {
+    storeVerdict(tabId, verdict);
+    setBadge(tabId, verdict.level);
     var allowed = await spendBudget();
+    if (controller.signal.aborted) return;
     if (!allowed) {
       verdict.source = "local-only";
       verdict.note = "AI check unavailable—daily limit reached (local checks only).";
@@ -150,9 +162,9 @@ async function handleScan(signals, tabId) {
       try {
         // Send the raw, allow-listed signals; the backend builds its own
         // safe summary (and runs extra look-alike-hostname checks).
-        var server = await askBackend(settings.backendUrl, backendPayload(signals));
+        var server = await askBackend(settings.backendUrl, backendPayload(signals), controller);
         verdict.level = server.level || verdict.level;
-        verdict.source = server.source || "ai";
+        verdict.source = server.source || "local-only";
         verdict.findings = server.findings && server.findings.length ? server.findings : verdict.findings;
         verdict.explanation = server.explanation || null;
         verdict.note = server.note || null;
@@ -163,13 +175,23 @@ async function handleScan(signals, tabId) {
     }
   }
 
+  // A slow reply must not overwrite a newer scan for this tab. A timed-out
+  // request still publishes its local fallback if this is the latest scan.
+  if (pendingScans.get(tabId) !== controller) return;
   storeVerdict(tabId, verdict);
   setBadge(tabId, verdict.level);
 }
 
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (message && message.type === "scan" && sender.tab) {
-    handleScan(message.signals, sender.tab.id);
+    var tabId = sender.tab.id;
+    var previous = pendingScans.get(tabId);
+    if (previous) previous.abort();
+    var controller = new AbortController();
+    pendingScans.set(tabId, controller);
+    handleScan(message.signals, tabId, controller).finally(function () {
+      if (pendingScans.get(tabId) === controller) pendingScans.delete(tabId);
+    });
   }
   return false;
 });

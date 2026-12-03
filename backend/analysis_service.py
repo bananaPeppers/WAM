@@ -105,7 +105,7 @@ class AnalysisService:
             return self._local_only(verdict)
 
         # Shared daily budget spent: stay unclear, local-only.
-        if not self.budget.can_call():
+        if not self.budget.reserve_call():
             return self._local_only(verdict, _BUDGET_NOTE)
 
         try:
@@ -117,7 +117,6 @@ class AnalysisService:
         # A genuine AI explanation. Keep the local severity ("unclear") -- the
         # AI adds context, not a threat level -- and mark source="ai" so the UI
         # can show that real AI analysis occurred.
-        self.budget.record_call()
         result = AnalysisResult(
             level=verdict.level,
             source="ai",
