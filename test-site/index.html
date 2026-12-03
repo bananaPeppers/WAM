@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAM Test Lab</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-requires="">
+  <header class="site-header">
+    <a class="brand" href="index.html">&#128737;&#65039; WAM Test Lab</a>
+    <span class="proto-pill">Served over <strong data-proto>?</strong></span>
+  </header>
+
+  <main>
+    <h1>WAM Agent — test pages</h1>
+    <p class="lede">
+      Each page below is intentionally built to trigger one specific WAM check.
+      Open a test, then click the <strong>WAM Agent</strong> toolbar icon to see
+      what it flagged. Make sure the extension's <em>Backend URL</em> points at
+      your backend and that monitoring is enabled.
+    </p>
+
+    <h2>Works on any deployment (HTTP or HTTPS)</h2>
+    <div class="grid">
+      <a class="card" href="cross-origin-login.html">
+        <div class="card-head"><span class="badge danger">danger</span><code>cross_origin_login_form</code></div>
+        <h3>Cross-site login form</h3>
+        <p>A password form that posts to a different website — classic phishing.</p>
+        <div class="card-foot"><span class="req req-any">any protocol</span></div>
+      </a>
+
+      <a class="card" href="cross-origin-form.html">
+        <div class="card-head"><span class="badge warning">warning</span><code>cross_origin_form</code></div>
+        <h3>Cross-site form (no password)</h3>
+        <p>A newsletter form whose data is sent to another site.</p>
+        <div class="card-foot"><span class="req req-any">any protocol</span></div>
+      </a>
+
+      <a class="card" href="risky-download.html">
+        <div class="card-head"><span class="badge warning">warning</span><code>risky_download_link</code></div>
+        <h3>Risky download link</h3>
+        <p>Links to an <code>.exe</code> / <code>.apk</code> installer.</p>
+        <div class="card-foot"><span class="req req-any">any protocol</span></div>
+      </a>
+
+      <!-- QR tests must arrive WITHOUT a referrer, so these links use rel="noreferrer". -->
+      <a class="card" href="qr-landing.html?qr=1" rel="noreferrer">
+        <div class="card-head"><span class="badge info">info</span><code>qr_landing</code></div>
+        <h3>QR-code landing page</h3>
+        <p>Opened from a QR marker with no referrer (link strips the referrer).</p>
+        <div class="card-foot"><span class="req req-any">any protocol</span></div>
+      </a>
+
+      <a class="card" href="qr-login.html?qr=1" rel="noreferrer">
+        <div class="card-head"><span class="badge warning">warning</span><code>qr_landing_login</code></div>
+        <h3>QR-code login page</h3>
+        <p>A login reached from a QR marker — a common scam pattern.</p>
+        <div class="card-foot"><span class="req req-any">any protocol</span></div>
+      </a>
+    </div>
+
+    <h2>Requires the site served over HTTP</h2>
+    <div class="grid">
+      <a class="card" href="insecure-password.html">
+        <div class="card-head"><span class="badge danger">danger</span><code>insecure_password_field</code></div>
+        <h3>Password over HTTP</h3>
+        <p>A login form on a page that is not using HTTPS.</p>
+        <div class="card-foot"><span class="req req-http">needs HTTP</span></div>
+      </a>
+
+      <a class="card" href="insecure-page.html">
+        <div class="card-head"><span class="badge warning">warning</span><code>insecure_page</code></div>
+        <h3>Insecure (HTTP) page</h3>
+        <p>A plain page served without HTTPS.</p>
+        <div class="card-foot"><span class="req req-http">needs HTTP</span></div>
+      </a>
+    </div>
+
+    <h2>Requires the site served over HTTPS</h2>
+    <div class="grid">
+      <a class="card" href="clean-login.html">
+        <div class="card-head"><span class="badge unclear">unclear → AI</span><code>login_form_detected</code></div>
+        <h3>Clean login form</h3>
+        <p>Passes every local rule, so WAM asks the backend / Gemini for a note.</p>
+        <div class="card-foot"><span class="req req-https">needs HTTPS</span></div>
+      </a>
+
+      <a class="card" href="safe-page.html">
+        <div class="card-head"><span class="badge safe">safe</span><code>none</code></div>
+        <h3>Safe control page</h3>
+        <p>Nothing suspicious — WAM should show the green "OK".</p>
+        <div class="card-foot"><span class="req req-https">needs HTTPS</span></div>
+      </a>
+    </div>
+
+    <h2>Hostname-based — can't be forced from page content</h2>
+    <p class="note">
+      These three are decided by the backend from the real address your browser
+      loaded, not by anything on the page, so a normal test domain can't trigger
+      them. They're listed for completeness.
+    </p>
+    <div class="grid">
+      <div class="card disabled">
+        <div class="card-head"><span class="badge danger">danger</span><code>lookalike_hostname</code></div>
+        <h3>Look-alike hostname</h3>
+        <p>Punycode / IDN or digit-swapped copies of a trusted site (e.g.
+           <code>rnail.google.com</code>). Needs a crafted domain.</p>
+      </div>
+
+      <div class="card disabled">
+        <div class="card-head"><span class="badge danger">danger</span><code>suspicious_hostname_nesting</code></div>
+        <h3>Hidden-domain nesting</h3>
+        <p>A real brand buried in subdomains, e.g.
+           <code>login.bank.com.evil.net</code>. Needs a crafted domain.</p>
+      </div>
+
+      <div class="card disabled">
+        <div class="card-head"><span class="badge info">limited</span><code>protected_mode_active</code></div>
+        <h3>Protected webmail</h3>
+        <p>Only on exact hosts like <code>mail.google.com</code> — visit real
+           webmail to see protected mode.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p><strong>Tip:</strong> load a test page, then click the WAM Agent toolbar icon.
+       Use its "Re-scan page" button if the verdict looks stale.</p>
+    <p>All forms here are inert — submissions are blocked and nothing is sent anywhere.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

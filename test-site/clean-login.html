@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clean login · WAM Test Lab</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-requires="https">
+  <header class="site-header">
+    <a class="brand" href="index.html">&#128737;&#65039; WAM Test Lab</a>
+    <span class="proto-pill">Served over <strong data-proto>?</strong></span>
+  </header>
+
+  <main>
+    <h1>Clean login form</h1>
+    <div id="proto-banner" class="banner"></div>
+
+    <p class="lede">An HTTPS login that posts to its own origin with no red
+      flags. Local rules can't decide it, so WAM marks it
+      <strong>unclear</strong> and asks the backend — which, when a Gemini key
+      is set, returns a short AI note.</p>
+
+    <div class="expect">
+      <h3>Expected WAM verdict</h3>
+      <div class="row">
+        <span class="badge unclear">unclear</span>
+        <code>login_form_detected</code>
+      </div>
+      <p class="note">With Gemini enabled: source <code>ai</code> and an
+        "AI note". Without a key or when over budget: source
+        <code>local-only</code>, still <code>unclear</code>.</p>
+    </div>
+
+    <form class="demo" action="/account/sign-in" method="post">
+      <label for="u">Email</label>
+      <input id="u" name="email" type="email" autocomplete="off" />
+      <label for="p">Password</label>
+      <input id="p" name="password" type="password" autocomplete="off" />
+      <button type="submit">Sign in</button>
+    </form>
+
+    <p class="note">The form stays on the same origin
+      (<code>/account/sign-in</code>), the page is HTTPS, and there is no QR
+      marker or download — so no local rule fires and the case goes to the
+      backend.</p>
+  </main>
+
+  <footer class="site-footer">
+    <a href="index.html">&larr; Back to all tests</a>
+    <p>Click the WAM Agent toolbar icon to see the verdict.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

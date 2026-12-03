@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Insecure page · WAM Test Lab</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-requires="http">
+  <header class="site-header">
+    <a class="brand" href="index.html">&#128737;&#65039; WAM Test Lab</a>
+    <span class="proto-pill">Served over <strong data-proto>?</strong></span>
+  </header>
+
+  <main>
+    <h1>Plain insecure (HTTP) page</h1>
+    <div id="proto-banner" class="banner"></div>
+
+    <p class="lede">An ordinary page with no password field, served without
+      HTTPS. WAM gives a milder warning than the password case.</p>
+
+    <div class="expect">
+      <h3>Expected WAM verdict</h3>
+      <div class="row">
+        <span class="badge warning">warning</span>
+        <code>insecure_page</code>
+      </div>
+      <p class="note">"This page is not using a secure (HTTPS) connection."</p>
+    </div>
+
+    <p>There is deliberately nothing else on this page — no form, no password,
+      no downloads — so the only signal is the insecure connection itself.</p>
+
+    <p class="note">Serve over HTTP to trigger it. Over HTTPS this page is
+      simply "safe".</p>
+  </main>
+
+  <footer class="site-footer">
+    <a href="index.html">&larr; Back to all tests</a>
+    <p>Click the WAM Agent toolbar icon to see the verdict.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

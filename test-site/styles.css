@@ -1,0 +1,139 @@
+/* WAM Test Lab - shared styles. Plain CSS, no build step. */
+:root {
+  --safe: #27ae60;
+  --warning: #e67e22;
+  --danger: #c0392b;
+  --info: #7f8c8d;
+  --ai: #2d6cdf;
+  --bg: #f4f6f8;
+  --fg: #1c2733;
+  --card: #ffffff;
+  --border: #dfe4ea;
+  --muted: #637282;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+  line-height: 1.5;
+}
+
+a { color: var(--ai); }
+
+.site-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+  padding: 12px 20px; background: #1c2733; color: #fff;
+}
+.brand { color: #fff; text-decoration: none; font-weight: 700; font-size: 18px; }
+.proto-pill {
+  font-size: 12px; background: rgba(255,255,255,.12);
+  padding: 4px 10px; border-radius: 999px;
+}
+
+main { max-width: 960px; margin: 0 auto; padding: 24px 20px 48px; }
+
+.lede { color: var(--muted); max-width: 70ch; }
+
+h1 { font-size: 26px; margin: 10px 0 6px; }
+h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .05em;
+     color: var(--muted); margin: 32px 0 12px; }
+h3 { margin: 0 0 4px; font-size: 17px; }
+
+/* Landing cards */
+.grid {
+  display: grid; gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+.card {
+  display: flex; flex-direction: column; gap: 8px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 16px; text-decoration: none; color: inherit;
+  transition: transform .08s ease, box-shadow .08s ease, border-color .08s ease;
+}
+a.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(28,39,51,.10);
+  border-color: var(--ai);
+}
+.card.disabled { opacity: .72; }
+.card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card p { margin: 0; color: var(--muted); font-size: 14px; }
+.card code, main code {
+  font-size: 12px; background: #eef1f4; padding: 2px 6px;
+  border-radius: 5px; color: #334;
+}
+.card-foot { margin-top: auto; display: flex; gap: 8px; align-items: center; }
+
+/* Severity badges mirror the extension palette */
+.badge {
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .04em; padding: 3px 8px; border-radius: 999px; color: #fff;
+}
+.badge.safe { background: var(--safe); }
+.badge.warning { background: var(--warning); }
+.badge.danger { background: var(--danger); }
+.badge.info { background: var(--info); }
+.badge.unclear, .badge.ai { background: var(--ai); }
+
+.req { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+.req-http { background: #fdecea; color: #a93226; }
+.req-https { background: #e8f3ff; color: #1f5fbf; }
+.req-any { background: #eafaf1; color: #1e8449; }
+
+/* Test-page "expected result" callout */
+.expect {
+  border: 1px solid var(--border); border-left: 5px solid var(--ai);
+  background: var(--card); border-radius: 8px; padding: 14px 16px; margin: 18px 0;
+}
+.expect .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.expect h3 { font-size: 14px; color: var(--muted); text-transform: uppercase;
+             letter-spacing: .05em; margin: 0 0 8px; }
+
+/* Protocol banner */
+.banner { padding: 10px 14px; border-radius: 8px; margin: 16px 0; font-size: 14px;
+          border: 1px solid var(--border); background: #fff; }
+.banner.ok { border-color: var(--safe); background: #eafaf1; color: #1e6b3a; }
+.banner.warn { border-color: var(--warning); background: #fef5ec; color: #92400e; }
+
+/* The intentionally-vulnerable demo block */
+.demo {
+  border: 1px dashed var(--border); border-radius: 10px;
+  background: var(--card); padding: 20px; margin: 18px 0;
+}
+.demo label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+.demo input {
+  width: 100%; max-width: 320px; padding: 9px 11px;
+  border: 1px solid var(--border); border-radius: 7px; font-size: 14px;
+}
+.demo button, .btn-link {
+  display: inline-block; margin-top: 14px; padding: 9px 16px; border: none;
+  background: var(--ai); color: #fff; border-radius: 7px; font-size: 14px;
+  cursor: pointer; text-decoration: none;
+}
+.demo button:hover, .btn-link:hover { background: #2559bd; }
+
+.note { font-size: 13px; color: var(--muted); }
+
+.site-footer {
+  max-width: 960px; margin: 0 auto; padding: 20px; border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.site-footer p { margin: 0; font-size: 13px; color: var(--muted); }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161b22; --fg: #e6eaef; --card: #1e252e; --border: #313a45;
+    --muted: #9aa7b4;
+  }
+  .card code, main code { background: #2a313b; color: #cdd6e0; }
+  .req-http { background: #3a1f1d; color: #f3a79b; }
+  .req-https { background: #16304d; color: #9cc6ff; }
+  .req-any { background: #16351f; color: #8fe0ad; }
+  .banner.ok { background: #16351f; color: #8fe0ad; }
+  .banner.warn { background: #3a2a14; color: #f0c48a; }
+}

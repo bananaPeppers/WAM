@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Safe page · WAM Test Lab</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-requires="https">
+  <header class="site-header">
+    <a class="brand" href="index.html">&#128737;&#65039; WAM Test Lab</a>
+    <span class="proto-pill">Served over <strong data-proto>?</strong></span>
+  </header>
+
+  <main>
+    <h1>Safe control page</h1>
+    <div id="proto-banner" class="banner"></div>
+
+    <p class="lede">A baseline: HTTPS, no password, no forms, no risky links, no
+      QR marker. WAM should find nothing and show the green "OK" badge. Use this
+      to confirm the extension isn't warning on everything.</p>
+
+    <div class="expect">
+      <h3>Expected WAM verdict</h3>
+      <div class="row">
+        <span class="badge safe">safe</span>
+        <code>none</code>
+      </div>
+      <p class="note">"Looks safe" — no findings.</p>
+    </div>
+
+    <p>Just some ordinary content. Nothing here should concern a safety helper.</p>
+
+    <p class="note">Must be served over HTTPS; over HTTP this same page becomes
+      an <code>insecure_page</code> warning instead.</p>
+  </main>
+
+  <footer class="site-footer">
+    <a href="index.html">&larr; Back to all tests</a>
+    <p>Click the WAM Agent toolbar icon to see the verdict.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

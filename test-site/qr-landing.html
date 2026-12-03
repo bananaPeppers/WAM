@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR landing · WAM Test Lab</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-requires="">
+  <header class="site-header">
+    <a class="brand" href="index.html">&#128737;&#65039; WAM Test Lab</a>
+    <span class="proto-pill">Served over <strong data-proto>?</strong></span>
+  </header>
+
+  <main>
+    <h1>QR-code landing page</h1>
+    <p class="lede">WAM looks for a page opened <em>directly</em> (no referrer)
+      with a QR marker in the address, like <code>?qr=1</code>. The link from the
+      home page uses <code>rel="noreferrer"</code> so it mimics scanning a code.</p>
+
+    <div class="expect">
+      <h3>Expected WAM verdict</h3>
+      <div class="row">
+        <span class="badge info">info</span>
+        <code>qr_landing</code>
+      </div>
+      <p class="note">"This page may have been opened from a QR code."</p>
+    </div>
+
+    <div class="demo">
+      <p>Current address query: <code id="q"></code></p>
+      <p>Referrer: <code data-referrer></code>
+        <span class="note">(must be <code>(none)</code> for the QR check to fire)</span></p>
+    </div>
+
+    <p class="note">If WAM did not flag this, you probably arrived with a
+      referrer. Go <a href="index.html">back</a> and use the
+      <strong>QR-code landing page</strong> card, which strips the referrer.</p>
+  </main>
+
+  <footer class="site-footer">
+    <a href="index.html">&larr; Back to all tests</a>
+    <p>Click the WAM Agent toolbar icon to see the verdict.</p>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    document.getElementById("q").textContent = location.search || "(empty — add ?qr=1)";
+  </script>
+</body>
+</html>

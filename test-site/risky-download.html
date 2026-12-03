@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Risky download · WAM Test Lab</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-requires="">
+  <header class="site-header">
+    <a class="brand" href="index.html">&#128737;&#65039; WAM Test Lab</a>
+    <span class="proto-pill">Served over <strong data-proto>?</strong></span>
+  </header>
+
+  <main>
+    <h1>Risky download link</h1>
+    <p class="lede">This page links to executable installers
+      (<code>.exe</code>, <code>.apk</code>). WAM flags links to app/script
+      files as potentially unsafe. The links are fake and point nowhere real —
+      clicking just 404s.</p>
+
+    <div class="expect">
+      <h3>Expected WAM verdict</h3>
+      <div class="row">
+        <span class="badge warning">warning</span>
+        <code>risky_download_link</code>
+      </div>
+      <p class="note">"This page links to a download that could be unsafe
+        (an app or script file)."</p>
+    </div>
+
+    <div class="demo">
+      <p><a class="btn-link" href="downloads/WAM-Setup.exe" download>Download WAM-Setup.exe</a></p>
+      <p><a href="downloads/super-app.apk" download>super-app.apk</a> (Android package)</p>
+      <p><a href="downloads/install.ps1" download>install.ps1</a> (PowerShell script)</p>
+    </div>
+
+    <p class="note">WAM inspects each link's extension and <code>download</code>
+      attribute — it does not fetch or run anything.</p>
+  </main>
+
+  <footer class="site-footer">
+    <a href="index.html">&larr; Back to all tests</a>
+    <p>Click the WAM Agent toolbar icon to see the verdict.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

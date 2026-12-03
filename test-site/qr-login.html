@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR login · WAM Test Lab</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-requires="">
+  <header class="site-header">
+    <a class="brand" href="index.html">&#128737;&#65039; WAM Test Lab</a>
+    <span class="proto-pill">Served over <strong data-proto>?</strong></span>
+  </header>
+
+  <main>
+    <h1>QR-code login page</h1>
+    <p class="lede">A login form reached from a QR marker with no referrer — a
+      common pattern in "scan to sign in" scams. Reach it via the home-page card
+      (which strips the referrer) for the check to fire.</p>
+
+    <div class="expect">
+      <h3>Expected WAM verdict</h3>
+      <div class="row">
+        <span class="badge warning">warning</span>
+        <code>qr_landing_login</code>
+      </div>
+      <p class="note">"You may have reached this login page from a QR code."
+        (Over HTTP you will also get the <code>insecure_password_field</code>
+        danger.)</p>
+    </div>
+
+    <form class="demo" action="#" method="post">
+      <label for="u">Username</label>
+      <input id="u" name="username" type="text" autocomplete="off" />
+      <label for="p">Password</label>
+      <input id="p" name="password" type="password" autocomplete="off" />
+      <button type="submit">Sign in</button>
+    </form>
+
+    <p class="note">Referrer: <code data-referrer></code>
+      — must be <code>(none)</code> for the QR check to fire. The form posts to
+      the same page (<code>#</code>), so it is <em>not</em> cross-origin.</p>
+  </main>
+
+  <footer class="site-footer">
+    <a href="index.html">&larr; Back to all tests</a>
+    <p>Click the WAM Agent toolbar icon to see the verdict.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
