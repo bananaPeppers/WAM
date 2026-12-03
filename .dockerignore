@@ -1,0 +1,23 @@
+.git
+.gitignore
+.gitattributes
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Never bake secrets into the image.
+backend/config.py
+.env
+
+# Local scratch / editor / OS
+*.sqlite
+*.sqlite3
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Extension isn't part of the backend image.
+extension/

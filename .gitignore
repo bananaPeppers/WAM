@@ -9,6 +9,9 @@ venv/
 # WAM private configuration (your self-hosted MariaDB credentials, API keys)
 backend/config.py
 
+# Docker environment file with real credentials
+.env
+
 # Local SQLite / scratch files
 *.sqlite
 *.sqlite3
