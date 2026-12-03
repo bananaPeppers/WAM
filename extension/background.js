@@ -9,10 +9,40 @@ importScripts("wam-local.js");
 
 var DEFAULT_SETTINGS = {
   enabled: true,
-  backendUrl: "http://127.0.0.1:5000",
+  backendUrl: "http://192.168.50.20:8080/wam",
   pausedHosts: []
 };
 var DEFAULT_BUDGET_LIMIT = 5;
+
+// Fail fast if the backend is slow/unreachable, so we fall back to local-only.
+var BACKEND_TIMEOUT_MS = 4000;
+
+// The ONLY raw-signal keys ever sent to the backend. Mirrors the backend's
+// ALLOWED_INPUT_FIELDS allow-list. `hostname` is used server-side to derive
+// protected-mode and look-alike flags, then discarded -- it is never stored
+// or forwarded to any AI service. No password, page text, or full URL here.
+var BACKEND_FIELDS = [
+  "event_type",
+  "is_https",
+  "has_password_field",
+  "form_posts_cross_origin",
+  "link_count",
+  "has_qr_landing_signal",
+  "has_download_link",
+  "has_risky_download_link",
+  "has_cross_origin_download_link",
+  "hostname"
+];
+
+// Copy only the approved keys, so nothing unexpected can leave the browser.
+function backendPayload(signals) {
+  var out = {};
+  for (var i = 0; i < BACKEND_FIELDS.length; i++) {
+    var key = BACKEND_FIELDS[i];
+    if (signals[key] !== undefined) out[key] = signals[key];
+  }
+  return out;
+}
 
 var BADGE = {
   danger: { text: "!", color: "#c0392b" },
@@ -69,15 +99,18 @@ function storeVerdict(tabId, verdict) {
   store.set(record);
 }
 
-function askBackend(backendUrl, summary) {
+function askBackend(backendUrl, payload) {
+  var controller = new AbortController();
+  var timer = setTimeout(function () { controller.abort(); }, BACKEND_TIMEOUT_MS);
   return fetch(backendUrl.replace(/\/+$/, "") + "/analyze", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(summary)
+    body: JSON.stringify(payload),
+    signal: controller.signal
   }).then(function (response) {
     if (!response.ok) throw new Error("backend status " + response.status);
     return response.json();
-  });
+  }).finally(function () { clearTimeout(timer); });
 }
 
 async function handleScan(signals, tabId) {
@@ -113,7 +146,9 @@ async function handleScan(signals, tabId) {
       verdict.note = "AI check unavailable—daily limit reached (local checks only).";
     } else {
       try {
-        var server = await askBackend(settings.backendUrl, summary);
+        // Send the raw, allow-listed signals; the backend builds its own
+        // safe summary (and runs extra look-alike-hostname checks).
+        var server = await askBackend(settings.backendUrl, backendPayload(signals));
         verdict.level = server.level || verdict.level;
         verdict.source = server.source || "ai";
         verdict.findings = server.findings && server.findings.length ? server.findings : verdict.findings;

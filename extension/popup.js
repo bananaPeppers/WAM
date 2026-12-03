@@ -7,7 +7,7 @@
 
   var DEFAULT_SETTINGS = {
     enabled: true,
-    backendUrl: "http://127.0.0.1:5000",
+    backendUrl: "http://192.168.50.20:8080/wam",
     pausedHosts: []
   };
 
