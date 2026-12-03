@@ -1,3 +1,9 @@
+# ============================================================================
+# Written by: Samip Kafle
+# Date: Wed Dec 02 2026
+# Description: Evaluates sanitized page signals and decides severity before Gemini is considered.
+# ============================================================================
+
 """Local threat checks.
 
 ``ThreatAnalyzer`` turns a :class:`SafeFeatureSummary` into a verdict using
@@ -35,6 +41,7 @@ class ThreatResult:
     needs_ai: bool = False
 
 
+# Use the most severe finding as the overall level. An empty list means safe.
 def _overall_level(findings: list[ThreatFinding]) -> str:
     if not findings:
         return "safe"
@@ -44,6 +51,7 @@ def _overall_level(findings: list[ThreatFinding]) -> str:
 class ThreatAnalyzer:
     """Applies local warning rules to a safe feature summary."""
 
+    # Apply local checks and flag logins without findings as eligible for optional Gemini advice.
     def analyze(self, summary: SafeFeatureSummary) -> ThreatResult:
         # Protected webmail pages are intentionally checked less, and never AI.
         if summary.protected_mode:
@@ -60,6 +68,7 @@ class ThreatAnalyzer:
                 needs_ai=False,
             )
 
+        # Collect reasons and advice, starting with the backend hostname checks.
         findings: list[ThreatFinding] = []
 
         # Look-alike hostname (punycode/IDN, mixed scripts, digit-swapped
@@ -159,11 +168,13 @@ class ThreatAnalyzer:
                 )
             )
 
+        # A matched rule supplies the verdict locally.
         if findings:
             return ThreatResult(level=_overall_level(findings), findings=findings, needs_ai=False)
 
         # Nothing fired, but a login form that looks fine is still the
         # ambiguous case AI help is actually useful for.
+        # A login without a matched rule stays unclear and can receive optional advice.
         if summary.event_type == "login_form":
             return ThreatResult(
                 level="unclear",

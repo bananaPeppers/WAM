@@ -74,6 +74,16 @@ The gateway listens on `http://127.0.0.1:5000`. Endpoints:
 
 ---
 
+<!-- ========================================================================
+  extension/manifest.json reference (valid JSON has no comment syntax)
+  Written by: Bhaskar Koirala
+  Date: Wed Dec 02 2026
+  Description: Registers background.js as the Manifest V3 worker,
+  content.js as the page scanner, and popup.html as the toolbar action.
+  The permissions enable browser storage and tab APIs. The host permissions
+  authorize requests to the configured LAN and loopback backend origins.
+  ======================================================================== -->
+
 ## Loading the browser extension (Chrome / Edge)
 
 1. Start the backend (above) if you want the optional AI path.

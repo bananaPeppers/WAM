@@ -1,3 +1,9 @@
+# ============================================================================
+# Written by: Samip Kafle
+# Date: Wed Dec 02 2026
+# Description: Extends the base dependencies with the database driver, Gunicorn, and Gemini SDK.
+# ============================================================================
+
 # Container/production dependencies for the WAM backend.
 # Installed on top of the base requirements.
 -r requirements.txt

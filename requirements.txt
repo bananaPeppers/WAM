@@ -1,3 +1,9 @@
+# ============================================================================
+# Written by: Samip Kafle
+# Date: Wed Dec 02 2026
+# Description: Lists Flask and documents optional backend dependencies for local development.
+# ============================================================================
+
 # Backend runtime dependencies.
 # Flask is required to run the gateway.
 Flask>=3.0

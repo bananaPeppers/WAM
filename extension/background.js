@@ -1,3 +1,9 @@
+// ============================================================================
+// Written by: Bhaskar Koirala
+// Date: Wed Dec 02 2026
+// Description: Background worker that runs scans, calls the backend, and updates the badge.
+// ============================================================================
+
 /*
  * Service worker: receives raw signals from content.js, runs the local
  * Privacy Guard / Threat Analyzer (wam-local.js), and -- only for unclear
@@ -7,6 +13,7 @@
  */
 importScripts("wam-local.js");
 
+// ======================== Configuration and scan state =======================
 var DEFAULT_SETTINGS = {
   enabled: true,
   backendUrl: "http://192.168.50.20:8080/wam",
@@ -57,7 +64,11 @@ var BADGE = {
   paused: { text: "", color: "#7f8c8d" }
 };
 
+// =========================== Browser storage and badge ======================
+
+// Read the saved monitoring switch, backend URL, and paused hosts over the defaults.
 function getSettings() {
+  // Wrap Chrome's callback in a promise so handleScan can await the merged settings.
   return new Promise(function (resolve) {
     chrome.storage.local.get("wam_settings", function (data) {
       resolve(Object.assign({}, DEFAULT_SETTINGS, data.wam_settings || {}));
@@ -65,6 +76,7 @@ function getSettings() {
   });
 }
 
+// Use the UTC calendar date as the key for the per-install request counter.
 function today() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -79,6 +91,7 @@ function spendBudget() {
   return next;
 }
 
+// Reset the saved count on a new day and write one reservation if a slot is available.
 function updateBudget() {
   return new Promise(function (resolve) {
     chrome.storage.local.get("wam_budget", function (data) {
@@ -96,6 +109,7 @@ function updateBudget() {
   });
 }
 
+// Put the current severity's text and color on the toolbar icon for this tab.
 function setBadge(tabId, level) {
   var style = BADGE[level] || BADGE.safe;
   try {
@@ -104,6 +118,7 @@ function setBadge(tabId, level) {
   } catch (e) { /* tab may be gone */ }
 }
 
+// Save the popup's result by tab ID, using session storage when available.
 function storeVerdict(tabId, verdict) {
   var store = chrome.storage.session || chrome.storage.local;
   var record = {};
@@ -111,6 +126,9 @@ function storeVerdict(tabId, verdict) {
   store.set(record);
 }
 
+// ============================= Optional backend call =========================
+
+// POST the approved signals to /analyze and clear the abort timer after success or failure.
 function askBackend(backendUrl, payload, controller) {
   var timer = setTimeout(function () { controller.abort(); }, BACKEND_TIMEOUT_MS);
   return fetch(backendUrl.replace(/\/+$/, "") + "/analyze", {
@@ -119,11 +137,15 @@ function askBackend(backendUrl, payload, controller) {
     body: JSON.stringify(payload),
     signal: controller.signal
   }).then(function (response) {
+    // Only read the response body as a verdict when the backend returned success.
     if (!response.ok) throw new Error("backend status " + response.status);
     return response.json();
   }).finally(function () { clearTimeout(timer); });
 }
 
+// ============================= Main scan workflow ===========================
+
+// Apply pause settings and local rules, then publish the current tab's verdict.
 async function handleScan(signals, tabId, controller) {
   var settings = await getSettings();
   if (controller.signal.aborted) return;
@@ -139,6 +161,7 @@ async function handleScan(signals, tabId, controller) {
     return;
   }
 
+  // Step 1: Turn the content script's signals into the browser's local verdict.
   var summary = WamLocal.buildSafeSummary(signals);
   var local = WamLocal.analyzeLocal(summary);
 
@@ -154,6 +177,7 @@ async function handleScan(signals, tabId, controller) {
 
   // Optional AI help for unclear, non-protected login pages.
   if (local.needsAi && !summary.protected_mode && settings.backendUrl) {
+    // Step 2: Show the local verdict before waiting for optional backend help.
     storeVerdict(tabId, verdict);
     setBadge(tabId, verdict.level);
     var allowed = await spendBudget();
@@ -166,6 +190,7 @@ async function handleScan(signals, tabId, controller) {
         // Send the raw, allow-listed signals; the backend builds its own
         // safe summary (and runs extra look-alike-hostname checks).
         var server = await askBackend(settings.backendUrl, backendPayload(signals), controller);
+        // Step 3: Merge the backend's verdict, findings, source label, and optional explanation.
         verdict.level = server.level || verdict.level;
         verdict.source = server.source || "local-only";
         verdict.findings = server.findings && server.findings.length ? server.findings : verdict.findings;
@@ -185,6 +210,9 @@ async function handleScan(signals, tabId, controller) {
   setBadge(tabId, verdict.level);
 }
 
+// ========================= Messages from the content script =================
+
+// Start a scan for the sender's tab and cancel any older request for that tab.
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (message && message.type === "scan" && sender.tab) {
     var tabId = sender.tab.id;
@@ -192,6 +220,7 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     if (previous) previous.abort();
     var controller = new AbortController();
     pendingScans.set(tabId, controller);
+    // Release this scan's entry only if a later scan has not already replaced it.
     handleScan(message.signals, tabId, controller).finally(function () {
       if (pendingScans.get(tabId) === controller) pendingScans.delete(tabId);
     });

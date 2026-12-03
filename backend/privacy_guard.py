@@ -1,3 +1,9 @@
+# ============================================================================
+# Written by: Samip Kafle
+# Date: Wed Dec 02 2026
+# Description: Checks incoming field names and builds the sanitized data used by the analyzer and Gemini.
+# ============================================================================
+
 """Makes sure private information never leaves the browser.
 
 Recognises protected webmail hosts (Gmail / Outlook) by exact hostname, and
@@ -67,6 +73,7 @@ PROTECTED_EMAIL_HOSTS = frozenset(
 )
 
 
+# Canonicalize the hostname before looking for an exact protected-webmail match.
 def is_protected_email_host(hostname: str | None) -> bool:
     """True only for an exact protected webmail hostname.
 
@@ -76,6 +83,7 @@ def is_protected_email_host(hostname: str | None) -> bool:
     return canonicalize_hostname(hostname) in PROTECTED_EMAIL_HOSTS
 
 
+# Identify submitted field names that the gateway classifies as personal.
 def find_personal_fields(payload: dict) -> list[str]:
     """Return any keys in ``payload`` that name personal information."""
     if not isinstance(payload, dict):
@@ -83,6 +91,7 @@ def find_personal_fields(payload: dict) -> list[str]:
     return sorted(k for k in payload if str(k).lower() in PERSONAL_FIELDS)
 
 
+# Find submitted keys outside the permitted signal list.
 def unexpected_fields(payload: dict) -> list[str]:
     """Return any keys in ``payload`` that are not on the allow-list."""
     if not isinstance(payload, dict):
@@ -122,6 +131,7 @@ class SafeFeatureSummary:
     has_risky_download_link: bool = False
     has_cross_origin_download_link: bool = False
 
+    # Serialize only the fields defined on the safe summary.
     def to_ai_payload(self) -> dict:
         """The exact dict that may be forwarded for optional AI analysis.
 
@@ -130,6 +140,7 @@ class SafeFeatureSummary:
         """
         return asdict(self)
 
+    # Encode the same flags in a stable order so identical feature sets share a cache entry.
     def cache_key(self) -> str:
         """A stable key for caching identical, repeated warnings."""
         return json.dumps(self.to_ai_payload(), sort_keys=True)
@@ -138,6 +149,7 @@ class SafeFeatureSummary:
 class PrivacyGuard:
     """Builds :class:`SafeFeatureSummary` objects from raw browser signals."""
 
+    # Derive host-related flags, then retain only the approved features.
     def build_safe_summary(self, raw_signals: dict) -> SafeFeatureSummary:
         """Copy only approved fields into a safe summary.
 
@@ -148,6 +160,7 @@ class PrivacyGuard:
         if not isinstance(raw_signals, dict):
             raise ValueError("raw_signals must be a dict of page signals.")
 
+        # Use the hostname for backend checks before omitting it from the returned summary.
         hostname = raw_signals.get("hostname")
         protected = is_protected_email_host(hostname)
         # A recognised (exact) protected host is never a look-alike.

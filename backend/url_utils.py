@@ -1,3 +1,9 @@
+# ============================================================================
+# Written by: Samip Kafle
+# Date: Wed Dec 02 2026
+# Description: Validates hostnames and provides URL, origin, QR, and download helpers.
+# ============================================================================
+
 """Pure URL and origin helpers -- no database, network, or Flask here.
 
 Answers the small local questions the extension needs: is the connection
@@ -125,6 +131,7 @@ _LOCAL_CONTENT_SCHEMES = frozenset({"blob", "data", "file"})
 _RISKY_LINK_SCHEMES = _LOCAL_CONTENT_SCHEMES | {"javascript"}
 
 
+# Clean textual hostname variants before checking DNS or IP validity.
 def _hostname_text(hostname: str) -> str:
     """Normalize harmless textual variants before validating a hostname."""
     # Don't casefold yet - that can turn ß into "ss" and hide that this was
@@ -138,6 +145,7 @@ def _hostname_text(hostname: str) -> str:
     return value
 
 
+# Normalize IP or IDNA/DNS labels to a comparable host, returning empty for invalid input.
 def canonicalize_hostname(hostname: str | None) -> str:
     """Return a validated ASCII hostname, canonical IP literal, or ``""``.
 
@@ -191,6 +199,7 @@ def canonicalize_hostname(hostname: str | None) -> str:
     return canonical
 
 
+# Extract a hostname from a URL or bare host string and canonicalize it.
 def normalize_host(url: str) -> str:
     """Return the lowercase hostname of ``url`` without port, or "" if unknown."""
     if not url or not isinstance(url, str):
@@ -202,11 +211,13 @@ def normalize_host(url: str) -> str:
         return ""
 
 
+# Use the parsed origin to check whether the scheme is HTTPS.
 def is_https(url: str) -> bool:
     """True only when ``url`` uses the secure ``https`` scheme."""
     return origin_of(url)[0] == "https"
 
 
+# Build the comparable scheme, host, and effective port tuple.
 def origin_of(url: str) -> tuple[str, str, int | None]:
     """Return the (scheme, host, port) origin triple for ``url``.
 
@@ -230,6 +241,7 @@ def origin_of(url: str) -> tuple[str, str, int | None]:
     return (scheme, host, port)
 
 
+# Compare the origin triples only when both can be parsed.
 def same_origin(url_a: str, url_b: str) -> bool:
     """True when both URLs share scheme, host, and (effective) port.
 
@@ -243,6 +255,7 @@ def same_origin(url_a: str, url_b: str) -> bool:
     return origin_a == origin_b
 
 
+# Identify Latin, Cyrillic, or Greek letters for look-alike checks.
 def _script_of(letter: str) -> str | None:
     """Return the major script name for a letter when it is known."""
     if not letter.isalpha():
@@ -256,6 +269,7 @@ def _script_of(letter: str) -> str | None:
     return None
 
 
+# Look for internationalized names and look-alike spellings of protected labels.
 def is_suspicious_hostname(hostname: str | None) -> bool:
     """Flag hostname look-alike signals: punycode/IDNA labels, mixed
     Latin/Cyrillic/Greek letters in one label, or digit substitutions in a
@@ -300,6 +314,7 @@ def is_suspicious_hostname(hostname: str | None) -> bool:
     return False
 
 
+# Flag a domain-like label embedded in a subdomain or an unusually deep hostname.
 def has_suspicious_hostname_nesting(hostname: str | None) -> bool:
     """Detect domain-like suffixes or excessive depth inside subdomains.
 
@@ -335,6 +350,7 @@ def has_suspicious_hostname_nesting(hostname: str | None) -> bool:
     return len(subdomain_labels) > _MAX_ORDINARY_SUBDOMAIN_LABELS
 
 
+# Look for direct HTTP(S) navigation with a QR query parameter or path marker.
 def has_qr_landing_signal(url: str | None, referrer: str | None = None) -> bool:
     """Return whether a direct navigation carries an explicit QR marker.
 
@@ -375,6 +391,7 @@ def has_qr_landing_signal(url: str | None, referrer: str | None = None) -> bool:
     return bool(path_segments & _QR_PATH_SEGMENTS)
 
 
+# Normalize the scheme and path for checking download extensions.
 def _decoded_path(url: str) -> tuple[str, str]:
     """Return ``(scheme, path)`` with at most two percent-decoding passes."""
     try:
@@ -390,10 +407,12 @@ def _decoded_path(url: str) -> tuple[str, str]:
     return (parts.scheme.casefold(), path.casefold().rstrip(" ."))
 
 
+# Check whether the normalized path ends in any supplied file suffix.
 def _has_download_extension(path: str, extensions: frozenset[str]) -> bool:
     return any(path.endswith(extension) for extension in extensions)
 
 
+# Recognize possible downloads from the URL scheme or file extension.
 def looks_like_download_url(url: str | None) -> bool:
     """Return whether a target structurally resembles downloadable content."""
     if not url or not isinstance(url, str):
@@ -406,6 +425,7 @@ def looks_like_download_url(url: str | None) -> bool:
     return _has_download_extension(path, _DOWNLOAD_EXTENSIONS)
 
 
+# Resolve a possibly relative link against its page, returning empty on failure.
 def _resolved_target(page_url: str, target_url: str) -> str:
     try:
         return urljoin(page_url, target_url)
@@ -413,6 +433,7 @@ def _resolved_target(page_url: str, target_url: str) -> str:
         return ""
 
 
+# Check an identified download for risky content, file types, or a security downgrade.
 def is_risky_download_target(
     page_url: str | None,
     target_url: str | None,
@@ -438,6 +459,7 @@ def is_risky_download_target(
     return page_scheme == "https" and target_scheme == "http"
 
 
+# Check whether an identified download points outside the page's origin.
 def is_cross_origin_download(
     page_url: str | None,
     target_url: str | None,

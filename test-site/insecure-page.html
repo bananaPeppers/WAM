@@ -1,4 +1,9 @@
 <!DOCTYPE html>
+<!-- ============================================================================
+  Written by: Bhaskar Koirala
+  Date: Wed Dec 02 2026
+  Description: Demo of the general insecure-page warning for an HTTP page without a login form.
+  ============================================================================ -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -12,6 +17,7 @@
     <span class="proto-pill">Served over <strong data-proto>?</strong></span>
   </header>
 
+  <!-- Serving over HTTP sets the HTTPS flag to false even without a password field. -->
   <main>
     <h1>Plain insecure (HTTP) page</h1>
     <div id="proto-banner" class="banner"></div>

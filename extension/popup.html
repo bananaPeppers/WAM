@@ -1,4 +1,9 @@
 <!DOCTYPE html>
+<!-- ============================================================================
+  Written by: Bhaskar Koirala
+  Date: Wed Dec 02 2026
+  Description: Popup layout for the current tab, findings, and monitoring settings.
+  ============================================================================ -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -7,16 +12,19 @@
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
+  <!-- Current tab hostname is filled in by popup.js. -->
   <header>
     <h1>WAM Agent</h1>
     <span id="site" class="site"></span>
   </header>
 
+  <!-- Overall verdict and the source of the result. -->
   <section id="statusCard" class="status status-safe">
     <div class="status-pill" id="statusPill">Checking...</div>
     <div class="status-source" id="statusSource"></div>
   </section>
 
+  <!-- Individual findings, optional Gemini explanation, and fallback note. -->
   <section>
     <h2>What WAM found</h2>
     <ul id="findings" class="findings">
@@ -26,6 +34,7 @@
     <p id="note" class="note hidden"></p>
   </section>
 
+  <!-- Monitoring switch, site pause, backend address, and manual rescan. -->
   <section class="settings">
     <h2>Settings</h2>
     <label class="row">
@@ -45,6 +54,7 @@
       passwords, messages, or other typed information.</p>
   </section>
 
+  <!-- Load shared local helpers before wiring the popup controls. -->
   <script src="wam-local.js"></script>
   <script src="popup.js"></script>
 </body>

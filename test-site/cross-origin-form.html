@@ -1,4 +1,9 @@
 <!DOCTYPE html>
+<!-- ============================================================================
+  Written by: Bhaskar Koirala
+  Date: Wed Dec 02 2026
+  Description: Demo of the warning for a form action on another origin without a password field.
+  ============================================================================ -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -27,6 +32,7 @@
       <p class="note">"A form on this page submits to a different website."</p>
     </div>
 
+    <!-- The external action is the cross-origin signal. This form has no password input. -->
     <form class="demo" action="https://example.com/subscribe" method="post">
       <label for="email">Email address</label>
       <input id="email" name="email" type="email" placeholder="you@example.com" />

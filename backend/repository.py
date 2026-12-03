@@ -1,3 +1,9 @@
+# ============================================================================
+# Written by: Samip Kafle
+# Date: Wed Dec 02 2026
+# Description: Stores threat rule descriptions and anonymous counters in memory or MariaDB.
+# ============================================================================
+
 """Shared-data storage: threat rules and anonymous usage totals.
 
 Stores only the shared security rules and anonymous daily counts -- never
@@ -36,35 +42,45 @@ DEFAULT_RULES = [
 ]
 
 
+# ============================= Storage contract ============================
 @runtime_checkable
 class ThreatRepository(Protocol):
+    # The /rules route uses this method regardless of the storage engine.
     def get_rules(self) -> list[dict]:
         """Return the shared threat rules."""
 
+    # The /analyze route records one outcome under its source name.
     def increment_counter(self, name: str) -> None:
         """Add one to an anonymous daily counter."""
 
+    # The /stats route reads the counts exposed by the active repository.
     def get_counts(self) -> dict[str, int]:
         """Return today's anonymous counters."""
 
 
+# ============================== In-memory store ===========================
 class InMemoryThreatRepository:
     """Default repository: keeps rules and counts in memory. No setup needed."""
 
+    # Copy the initial rules and start with an empty set of counters.
     def __init__(self, rules: list[dict] | None = None) -> None:
         self._rules = list(rules if rules is not None else DEFAULT_RULES)
         self._counts: dict[str, int] = {}
 
+    # Return a shallow copy of the rule list.
     def get_rules(self) -> list[dict]:
         return list(self._rules)
 
+    # Add one to this source's process-local count.
     def increment_counter(self, name: str) -> None:
         self._counts[name] = self._counts.get(name, 0) + 1
 
+    # Return a snapshot of all counts held by this repository instance.
     def get_counts(self) -> dict[str, int]:
         return dict(self._counts)
 
 
+# ============================== Persistent store ==========================
 class MariaDBThreatRepository:
     """Storage backed by a self-hosted MariaDB server.
 
@@ -72,10 +88,12 @@ class MariaDBThreatRepository:
     isn't installed -- it's only needed if this repository actually gets used.
     """
 
+    # Store the connection settings and ensure the tables are ready at startup.
     def __init__(self, database_config: dict) -> None:
         self.config = database_config
         self._ensure_schema()
 
+    # Open an autocommit connection that returns rows as dictionaries.
     def _connect(self):
         import pymysql  # lazy import; only needed with a real DB
 
@@ -89,6 +107,7 @@ class MariaDBThreatRepository:
             cursorclass=pymysql.cursors.DictCursor,
         )
 
+    # Create missing rule and counter tables, then insert default rules if absent.
     def _ensure_schema(self) -> None:
         with self._connect() as connection:
             with connection.cursor() as cursor:
@@ -120,12 +139,14 @@ class MariaDBThreatRepository:
                         (rule["code"], rule["level"], rule["message"]),
                     )
 
+    # Read the rule descriptions from the threat_rules table.
     def get_rules(self) -> list[dict]:
         with self._connect() as connection:
             with connection.cursor() as cursor:
                 cursor.execute("SELECT code, level, message FROM threat_rules")
                 return list(cursor.fetchall())
 
+    # Insert or increment today's total in one SQL statement.
     def increment_counter(self, name: str) -> None:
         with self._connect() as connection:
             with connection.cursor() as cursor:
@@ -138,6 +159,7 @@ class MariaDBThreatRepository:
                     (name,),
                 )
 
+    # Read today's MariaDB totals and index them by source name.
     def get_counts(self) -> dict[str, int]:
         with self._connect() as connection:
             with connection.cursor() as cursor:
@@ -147,6 +169,7 @@ class MariaDBThreatRepository:
                 return {row["name"]: row["total"] for row in cursor.fetchall()}
 
 
+# Choose MariaDB at startup when available, otherwise use the in-memory store.
 def build_repository(database_config: dict | None) -> ThreatRepository:
     """Return a MariaDB repository when configured and reachable, else memory.
 

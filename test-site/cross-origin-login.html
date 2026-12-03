@@ -1,4 +1,9 @@
 <!DOCTYPE html>
+<!-- ============================================================================
+  Written by: Bhaskar Koirala
+  Date: Wed Dec 02 2026
+  Description: Demo of the danger verdict for a password form that points to another origin.
+  ============================================================================ -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -27,6 +32,7 @@
       <p class="note">"This login form sends your details to a different website."</p>
     </div>
 
+    <!-- The external action and password field are the two signals the scanner sees. -->
     <form class="demo" action="https://example.com/login" method="post">
       <label for="u">Username</label>
       <input id="u" name="username" type="text" autocomplete="off" />

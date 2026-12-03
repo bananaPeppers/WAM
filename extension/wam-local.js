@@ -1,3 +1,9 @@
+// ============================================================================
+// Written by: Bhaskar Koirala
+// Date: Wed Dec 02 2026
+// Description: Builds the browser's safe summary and evaluates its offline threat rules.
+// ============================================================================
+
 /*
  * Shared local logic (privacy guard + threat rules), kept dependency-free so
  * it can warn without any network call. Mirrors the backend's Python logic.
@@ -6,6 +12,7 @@
  * Nothing in here reads a user's typed values -- just the non-personal
  * "raw signals" content.js collected.
  */
+// Scope the rule helpers and expose the shared WamLocal object at the end.
 (function (root) {
   "use strict";
 
@@ -16,6 +23,7 @@
     "outlook.office.com"
   ];
 
+  // Match a lowercased hostname against the exact protected webmail list.
   function isProtectedEmailHost(hostname) {
     if (!hostname) return false;
     return PROTECTED_EMAIL_HOSTS.indexOf(String(hostname).toLowerCase()) !== -1;
@@ -24,6 +32,7 @@
   // Build the approved, non-personal summary. The hostname is used to decide
   // protected mode, then dropped (never forwarded).
   function buildSafeSummary(raw) {
+    // This summary is kept in the browser. background.js builds the LAN request separately.
     raw = raw || {};
     var protectedMode = isProtectedEmailHost(raw.hostname);
     return {
@@ -41,10 +50,13 @@
     };
   }
 
+  // =========================== Local verdict helpers =========================
   var SEVERITY = { safe: 0, info: 1, warning: 2, danger: 3 };
 
+  // Pick the highest severity across all findings, with safe as the empty default.
   function overallLevel(findings) {
     if (!findings.length) return "safe";
+    // Extract severity labels, then compare their ranks to keep the strongest result.
     return findings
       .map(function (f) { return f.level; })
       .reduce(function (a, b) {
@@ -52,6 +64,7 @@
       });
   }
 
+  // Create one standard finding for the popup's warning list.
   function finding(code, level, message, advice) {
     return { code: code, level: level, message: message, advice: advice };
   }
@@ -70,6 +83,7 @@
       };
     }
 
+    // Collect each rule that fires so the popup can show more than one reason.
     var findings = [];
 
     if (summary.has_password_field && !summary.is_https) {
@@ -128,6 +142,7 @@
       return { level: overallLevel(findings), findings: findings, needsAi: false };
     }
 
+    // A login that passes local checks is unclear and eligible for optional backend help.
     if (summary.event_type === "login_form") {
       return {
         level: "unclear",
@@ -143,6 +158,7 @@
     return { level: "safe", findings: [], needsAi: false };
   }
 
+  // Publish the entry points used by the extension's other scripts.
   root.WamLocal = {
     PROTECTED_EMAIL_HOSTS: PROTECTED_EMAIL_HOSTS,
     isProtectedEmailHost: isProtectedEmailHost,

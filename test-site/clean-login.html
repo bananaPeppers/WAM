@@ -1,4 +1,9 @@
 <!DOCTYPE html>
+<!-- ============================================================================
+  Written by: Bhaskar Koirala
+  Date: Wed Dec 02 2026
+  Description: HTTPS sign-in demo that can request optional Gemini advice after local checks.
+  ============================================================================ -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -32,6 +37,7 @@
         <code>local-only</code>, still <code>unclear</code>.</p>
     </div>
 
+    <!-- The relative form action resolves on this origin. The demo helper blocks submission. -->
     <form class="demo" action="/account/sign-in" method="post">
       <label for="u">Email</label>
       <input id="u" name="email" type="email" autocomplete="off" />

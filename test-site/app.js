@@ -1,9 +1,16 @@
+// ============================================================================
+// Written by: Bhaskar Koirala
+// Date: Wed Dec 02 2026
+// Description: Displays demo diagnostics and intercepts form submissions.
+// ============================================================================
+
 /*
  * Tiny helper shared by every page. It does NOT change what WAM sees -- it
  * only (1) shows which protocol the page is being served over, (2) warns when
  * that protocol doesn't match what a test needs, and (3) stops the demo forms
  * from actually submitting anywhere.
  */
+// After the DOM is ready, populate test diagnostics and register form handlers.
 document.addEventListener("DOMContentLoaded", function () {
   var proto = (location.protocol || "").replace(":", "") || "file";
 
@@ -35,7 +42,9 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   // Never actually submit a demo form.
+  // Attach a submit listener to each demo form.
   document.querySelectorAll("form").forEach(function (form) {
+    // Cancel the browser's submit operation and show a local demo message.
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       window.alert("This is a test form — submission is blocked. Nothing was sent.");

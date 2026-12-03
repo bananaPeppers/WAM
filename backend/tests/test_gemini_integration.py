@@ -1,3 +1,9 @@
+# ============================================================================
+# Written by: Samip Kafle
+# Date: Wed Dec 02 2026
+# Description: Tests Flask's Gemini path with the SDK call mocked.
+# ============================================================================
+
 """Exercise the Flask-to-Gemini integration without credentials or network."""
 
 from __future__ import annotations
@@ -27,6 +33,7 @@ from repository import InMemoryThreatRepository
 
 @unittest.skipUnless(_SDK_AVAILABLE, "google-genai SDK not installed")
 class GeminiIntegration(unittest.TestCase):
+    # Install test settings and capture requests with a fake SDK client.
     def setUp(self):
         env = patch.dict(
             os.environ,
@@ -46,9 +53,11 @@ class GeminiIntegration(unittest.TestCase):
         self.generate.return_value = SimpleNamespace(text=" Check the site address. ")
         self.client = self.make_app_client()
 
+    # Build a fresh in-memory Flask app using the normal Gemini wiring.
     def make_app_client(self):
         return create_app(repository=InMemoryThreatRepository()).test_client()
 
+    # Verify the outgoing flags, model, timeout and retry policy, then exercise a cache hit.
     def test_default_model_sends_only_the_safe_payload_and_caches(self):
         signals = clean_login()
         first = self.client.post("/analyze", json=signals).get_json()
@@ -71,12 +80,14 @@ class GeminiIntegration(unittest.TestCase):
         self.assertGreaterEqual(options.timeout, 10_000)  # API minimum deadline
         self.assertEqual(options.retry_options.attempts, 1)
 
+    # Confirm the runtime model override reaches the SDK call.
     def test_environment_overrides_model(self):
         with patch.dict(os.environ, {"WAM_GEMINI_MODEL": "gemini-test-model"}):
             body = self.make_app_client().post("/analyze", json=clean_login()).get_json()
         self.assertEqual(body["source"], "ai")
         self.assertEqual(self.generate.call_args.kwargs["model"], "gemini-test-model")
 
+    # Change one flag and verify the previous explanation is not reused.
     def test_different_safe_flags_use_a_fresh_explanation(self):
         self.client.post("/analyze", json=clean_login())
         changed = dict(clean_login(), has_download_link=True)
@@ -84,6 +95,7 @@ class GeminiIntegration(unittest.TestCase):
         self.assertEqual(body["source"], "ai")
         self.assertEqual(self.generate.call_count, 2)
 
+    # Treat whitespace as failure and confirm the next request can try again.
     def test_empty_response_falls_back_and_is_not_cached(self):
         self.generate.side_effect = [
             SimpleNamespace(text="  "), SimpleNamespace(text="Check the site address.")
@@ -96,6 +108,7 @@ class GeminiIntegration(unittest.TestCase):
         self.assertEqual(again["source"], "ai")
         self.assertEqual(self.generate.call_count, 2)
 
+    # Check fallback and safe logs for provider errors under a five-attempt test cap.
     def test_provider_errors_fall_back_and_spend_the_daily_budget(self):
         private_message = "private provider diagnostics"
         self.generate.side_effect = [
@@ -117,6 +130,7 @@ class GeminiIntegration(unittest.TestCase):
         self.assertIn("daily limit", body["note"])
         self.assertEqual(self.generate.call_count, 5)
 
+    # Simulate a timeout and verify the response and logs omit private details.
     def test_timeout_falls_back_without_exposing_details(self):
         self.generate.side_effect = TimeoutError("private transport diagnostics")
         with self.assertLogs("ai_client", level="WARNING") as logs:
@@ -127,10 +141,12 @@ class GeminiIntegration(unittest.TestCase):
         self.assertIsNone(body["explanation"])
         self.assertNotIn("private transport diagnostics", "\n".join(logs.output))
 
+    # Hold five requests in flight and check that the configured cap rejects the sixth.
     def test_concurrent_requests_cannot_exceed_five_calls(self):
         waiting = Barrier(6)
         release = Barrier(6)
 
+        # Pause each mocked call at two barriers so the test controls when it completes.
         def generate(**_kwargs):
             waiting.wait(timeout=5)
             release.wait(timeout=5)

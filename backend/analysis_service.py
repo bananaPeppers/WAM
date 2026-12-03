@@ -1,3 +1,9 @@
+# ============================================================================
+# Written by: Samip Kafle
+# Date: Wed Dec 02 2026
+# Description: Runs local rules first, then adds optional Gemini advice for an unclear result.
+# ============================================================================
+
 """The warning pipeline: ties the Privacy Guard, Threat Analyzer, and AI
 budget together with an (injectable) AI client.
 
@@ -34,6 +40,7 @@ class AnalysisResult:
     explanation: str | None = None
     note: str | None = None
 
+    # Convert the verdict and its findings to plain data for the Flask JSON response.
     def to_dict(self) -> dict:
         return {
             "level": self.level,
@@ -44,7 +51,9 @@ class AnalysisResult:
         }
 
 
+# =========================== Analysis workflow =============================
 class AnalysisService:
+    # Keep the guard, rules, budget, and AI client injectable for offline tests.
     def __init__(
         self,
         guard: PrivacyGuard,
@@ -57,12 +66,15 @@ class AnalysisService:
         self.budget = budget
         self.ai_client = ai_client
 
+    # Hand the incoming signals to the privacy guard before analysis.
     def analyze_raw(self, raw_signals: dict) -> AnalysisResult:
         """Build a safe summary from raw signals, then analyze it."""
         summary = self.guard.build_safe_summary(raw_signals)
         return self.analyze_summary(summary)
 
+    # Choose the result source after applying local rules and checking AI eligibility.
     def analyze_summary(self, summary: SafeFeatureSummary) -> AnalysisResult:
+        # Step 1: Compute severity and findings using deterministic rules.
         verdict = self.analyzer.analyze(summary)
 
         # Protected webmail: local only, never any AI call.
@@ -89,6 +101,7 @@ class AnalysisService:
 
         # Reuse a real, cached AI result if we have one for this (non-personal)
         # feature set.
+        # Step 2: Check for a cached explanation before reserving a provider attempt.
         key = summary.cache_key()
         cached = self.budget.cache_get(key)
         if cached is not None:
@@ -109,6 +122,7 @@ class AnalysisService:
             return self._local_only(verdict, _BUDGET_NOTE)
 
         try:
+            # Step 3: Send only the sanitized flag dictionary to Gemini.
             explanation = self.ai_client.explain(summary.to_ai_payload())
         except AIUnavailableError:
             # Network / quota / auth failure: stay unclear, local-only.
@@ -126,6 +140,7 @@ class AnalysisService:
         self.budget.cache_put(key, result)
         return result
 
+    # Return the same local severity and findings with a fallback note.
     def _local_only(self, verdict, note: str = _LOCAL_ONLY_NOTE) -> AnalysisResult:
         """Verdict for an unclear page when no AI result is available.
 

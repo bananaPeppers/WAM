@@ -1,3 +1,9 @@
+/* ============================================================================ */
+/* Written by: Bhaskar Koirala */
+/* Date: Wed Dec 02 2026 */
+/* Description: Shared Test Lab styles for scenario navigation and result callouts. */
+/* ============================================================================ */
+
 /* WAM Test Lab - shared styles. Plain CSS, no build step. */
 :root {
   --safe: #27ae60;

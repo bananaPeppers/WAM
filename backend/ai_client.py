@@ -1,3 +1,9 @@
+# ============================================================================
+# Written by: Samip Kafle
+# Date: Wed Dec 02 2026
+# Description: Calls the Gemini SDK for an explanation and turns provider failures into local fallback.
+# ============================================================================
+
 """Optional connection to Google Gemini.
 
 Disabled unless an API key is configured, so the rest of the app works fine
@@ -12,6 +18,7 @@ import json
 import logging
 
 
+# ====================== Model, timeout, and prompt =========================
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 # The Google GenAI API rejects deadlines under 10s ("Minimum allowed deadline
 # is 10s"). Keep comfortably above that minimum.
@@ -33,16 +40,19 @@ class AIUnavailableError(Exception):
 class GeminiClient:
     """Thin wrapper around Google Gemini. Disabled without an API key."""
 
+    # Keep the server-side configuration until a request actually needs Gemini.
     def __init__(
         self, api_key: str | None = None, model: str = DEFAULT_GEMINI_MODEL
     ) -> None:
         self.api_key = api_key
         self.model = model
 
+    # The presence of a configured key determines whether the client is enabled.
     @property
     def enabled(self) -> bool:
         return bool(self.api_key)
 
+    # Send the approved summary as JSON and return a short explanation.
     def explain(self, safe_payload: dict) -> str:
         """Return a short, plain-language note about the safe feature flags.
 
@@ -60,6 +70,7 @@ class GeminiClient:
             raise AIUnavailableError("Gemini SDK is unavailable.") from None
 
         try:
+            # Use a single SDK attempt and a shorter timeout than the extension's wait.
             with genai.Client(
                 api_key=self.api_key,
                 vertexai=False,
@@ -86,6 +97,7 @@ class GeminiClient:
             _LOGGER.warning("Gemini request or response processing failed.")
             raise AIUnavailableError("Gemini request failed.") from None
 
+        # A blank reply is treated as unavailable so the caller can fall back.
         if not text:
             _LOGGER.warning("Gemini returned no explanation.")
             raise AIUnavailableError("Gemini returned an empty response.")

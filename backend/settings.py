@@ -1,3 +1,9 @@
+# ============================================================================
+# Written by: Samip Kafle
+# Date: Wed Dec 02 2026
+# Description: Loads server environment values, optional local configuration, and defaults.
+# ============================================================================
+
 """Runtime settings for the WAM backend.
 
 Values come, in order of priority, from environment variables, then an
@@ -20,10 +26,12 @@ except Exception:  # noqa: BLE001 - any import problem means "no user config"
     _user_config = None
 
 
+# Read a setting from the optional private Python config, if present.
 def _from_user(name: str, default=None):
     return getattr(_user_config, name, default) if _user_config else default
 
 
+# Prefer database environment values when a host is set, then try local config.
 def get_database_config() -> dict | None:
     """Return the MariaDB connection dict, or None to use in-memory storage."""
     env_host = os.environ.get("WAM_DB_HOST")
@@ -38,14 +46,17 @@ def get_database_config() -> dict | None:
     return _from_user("DATABASE", None)
 
 
+# Read the server environment secret. A blank value disables AI.
 def get_gemini_api_key() -> str | None:
     return os.environ.get("WAM_GEMINI_API_KEY", "").strip() or None
 
 
+# Use the configured model when present, otherwise use the built-in default.
 def get_gemini_model() -> str:
     return os.environ.get("WAM_GEMINI_MODEL", "").strip() or DEFAULT_GEMINI_MODEL
 
 
+# Resolve the cap from the environment or local config. Zero means unlimited.
 def get_ai_daily_limit() -> int:
     env_value = os.environ.get("WAM_AI_DAILY_LIMIT")
     if env_value:

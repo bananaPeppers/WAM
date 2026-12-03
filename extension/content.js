@@ -1,12 +1,20 @@
+// ============================================================================
+// Written by: Bhaskar Koirala
+// Date: Wed Dec 02 2026
+// Description: Collects page-structure signals and sends them to the background worker.
+// ============================================================================
+
 /*
  * Content script: reads only the STRUCTURE of the page -- password/form
  * presence, QR/download-link signals. Never reads the value of an input or
  * sends a link, referrer, query string, or full URL. Only booleans and
  * counts go to the background worker.
  */
+// Keep the scanner's helpers and configuration scoped to this content script.
 (function () {
   "use strict";
 
+  // ==================== QR markers and download types =========================
   var QR_QUERY_KEYS = ["qr", "qrcode", "qr_code", "qrid", "qr_id", "scan_id"];
   var QR_TRACKING_KEYS = ["utm_medium", "utm_source"];
   var QR_TRACKING_VALUES = ["qr", "qrcode", "qr-code", "scan"];
@@ -28,6 +36,9 @@
     ORDINARY_DOWNLOAD_EXTENSIONS
   );
 
+  // =========================== Form inspection ===============================
+
+  // Resolve a form action against this page and compare scheme, host, and port.
   function sameOrigin(actionUrl) {
     try {
       var resolved = new URL(actionUrl, window.location.href);
@@ -37,6 +48,7 @@
     }
   }
 
+  // Return true when any explicit form action points outside the page's origin.
   function anyFormPostsCrossOrigin() {
     var forms = document.querySelectorAll("form[action]");
     for (var i = 0; i < forms.length; i++) {
@@ -48,6 +60,9 @@
     return false;
   }
 
+  // ========================== Download signals ===============================
+
+  // Decode at most twice and normalize the path for file-extension checks.
   function decodePath(url) {
     var path = url.pathname || "";
     for (var i = 0; i < 2; i++) {
@@ -62,6 +77,7 @@
     return path.toLowerCase().replace(/[ .]+$/, "");
   }
 
+  // Check the end of the normalized path against a list of file extensions.
   function hasExtension(path, extensions) {
     for (var i = 0; i < extensions.length; i++) {
       if (path.endsWith(extensions[i])) return true;
@@ -69,6 +85,7 @@
     return false;
   }
 
+  // Resolve a relative href against the current page. Invalid targets return null.
   function resolveLink(link) {
     try {
       return new URL(link.getAttribute("href"), window.location.href);
@@ -77,6 +94,7 @@
     }
   }
 
+  // Identify download candidates by the download attribute, scheme, or file extension.
   function looksLikeDownloadLink(link, resolved) {
     if (link.hasAttribute("download")) return true;
     if (["data:", "blob:", "file:"].indexOf(resolved.protocol) !== -1) {
@@ -86,6 +104,7 @@
     return hasExtension(decodePath(resolved), DOWNLOAD_EXTENSIONS);
   }
 
+  // Flag download candidates with risky schemes, executable types, or an HTTPS-to-HTTP downgrade.
   function isRiskyDownloadLink(link, resolved) {
     if (!looksLikeDownloadLink(link, resolved)) return false;
     if (["data:", "blob:", "file:", "javascript:"].indexOf(resolved.protocol) !== -1) {
@@ -95,6 +114,7 @@
     return window.location.protocol === "https:" && resolved.protocol === "http:";
   }
 
+  // Summarize all links as three yes/no signals for download presence, risk, and cross-origin targets.
   function scanDownloadLinks() {
     var result = {
       has_download_link: false,
@@ -123,6 +143,9 @@
     return result;
   }
 
+  // ============================ QR landing signal ============================
+
+  // Infer a possible QR landing from an empty referrer and a marker in the URL.
   function hasQrLandingSignal() {
     // Browsers don't tell us a camera opened the URL, so just look for a
     // direct navigation (no referrer) plus an explicit QR marker.
@@ -136,6 +159,7 @@
     if (["http:", "https:"].indexOf(current.protocol) === -1) return false;
 
     var found = false;
+    // Check each query parameter for a QR-specific key or tracking value.
     current.searchParams.forEach(function (value, key) {
       var normalizedKey = key.toLowerCase();
       if (QR_QUERY_KEYS.indexOf(normalizedKey) !== -1) found = true;
@@ -158,6 +182,9 @@
     return false;
   }
 
+  // ======================= Collect and send the scan =========================
+
+  // Build the scan message from booleans, a link count, an event type, and the hostname.
   function scanPage() {
     var hasPassword = !!document.querySelector('input[type="password"]');
     var downloads = scanDownloadLinks();
@@ -175,6 +202,7 @@
     };
   }
 
+  // Ask the extension's background worker to analyze the current page.
   function sendScan() {
     try {
       chrome.runtime.sendMessage({ type: "scan", signals: scanPage() });

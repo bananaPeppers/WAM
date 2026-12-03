@@ -1,4 +1,9 @@
 <!DOCTYPE html>
+<!-- ============================================================================
+  Written by: Bhaskar Koirala
+  Date: Wed Dec 02 2026
+  Description: Demo of the informational QR landing result without a password field.
+  ============================================================================ -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -12,6 +17,7 @@
     <span class="proto-pill">Served over <strong data-proto>?</strong></span>
   </header>
 
+  <!-- The QR marker and empty referrer are the signals used for this test. -->
   <main>
     <h1>QR-code landing page</h1>
     <p class="lede">WAM looks for a page opened <em>directly</em> (no referrer)
@@ -44,6 +50,7 @@
   </footer>
 
   <script src="app.js"></script>
+  <!-- Show the current query string in the demo so the marker can be verified. -->
   <script>
     document.getElementById("q").textContent = location.search || "(empty — add ?qr=1)";
   </script>

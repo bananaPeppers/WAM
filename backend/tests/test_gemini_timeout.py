@@ -1,3 +1,9 @@
+# ============================================================================
+# Written by: Samip Kafle
+# Date: Wed Dec 02 2026
+# Description: Checks timeout settings, budget behavior, and the default model without network access.
+# ============================================================================
+
 """Regression tests for the Gemini request timeout and related invariants.
 
 Background: the Google GenAI API rejected an 8s deadline with
@@ -28,6 +34,7 @@ from ai_client import DEFAULT_GEMINI_MODEL, GEMINI_TIMEOUT_MS, GeminiClient  # n
 MIN_ALLOWED_DEADLINE_MS = 10_000
 
 
+# Read a named integer setting directly from the extension's background script.
 def _ext_int_const(name: str) -> int:
     """Read an integer `var NAME = <int>` from extension/background.js."""
     path = os.path.join(REPO, "extension", "background.js")
@@ -43,52 +50,66 @@ def _ext_int_const(name: str) -> int:
 _CAPTURED: dict = {}
 
 
+# ====================== In-process SDK stand-ins ============================
 class _FakeHttpOptions:
+    # Keep the supplied timeout and retry policy available for assertions.
     def __init__(self, timeout=None, retry_options=None):
         self.timeout = timeout
         self.retry_options = retry_options
 
 
+# Stand in for the SDK's retry options.
 class _FakeHttpRetryOptions:
+    # Record the number of attempts requested by the application.
     def __init__(self, attempts=1):
         self.attempts = attempts
 
 
+# Stand in for the options passed to text generation.
 class _FakeGenerateContentConfig:
+    # Store the system instruction and output token limit.
     def __init__(self, system_instruction=None, max_output_tokens=None):
         self.system_instruction = system_instruction
         self.max_output_tokens = max_output_tokens
 
 
+# Provide a fixed nonempty explanation in place of a model response.
 class _FakeResponse:
     text = "Confirm the web address matches the service you expect."
 
 
 class _FakeModels:
+    # Record the model and payload, then return the fixed response.
     def generate_content(self, model=None, contents=None, config=None):
         _CAPTURED["model"] = model
         _CAPTURED["contents"] = contents
         return _FakeResponse()
 
 
+# Stand in for the SDK's context-managed client.
 class _FakeClient:
+    # Capture HTTP options and attach the fake model interface.
     def __init__(self, api_key=None, vertexai=False, http_options=None):
         _CAPTURED["http_options"] = http_options
         self.models = _FakeModels()
 
+    # Return the test client when the production context manager opens.
     def __enter__(self):
         return self
 
+    # Let any exception inside the context propagate.
     def __exit__(self, *exc):
         return False
 
 
 class _FakeAPIError(Exception):
+    # Provide a numeric status code on the test API exception.
     def __init__(self, code=0):
         super().__init__("fake")
         self.code = code
 
 
+# Temporarily register fake Google modules so lazy imports resolve offline.
 def _install_fake_sdk():
     """Register a fake `google.genai` tree; returns a restore() callable."""
     names = ["google", "google.genai", "google.genai.errors", "google.genai.types"]
@@ -112,6 +133,7 @@ def _install_fake_sdk():
     sys.modules["google.genai.errors"] = errors_mod
     sys.modules["google.genai.types"] = types_mod
 
+    # Restore original imports or remove names that existed only for this test.
     def restore():
         for name, module in saved.items():
             if module is None:
@@ -123,11 +145,13 @@ def _install_fake_sdk():
 
 
 class GeminiTimeoutFlowsToSdk(unittest.TestCase):
+    # Clear old request captures and register cleanup for the stand-ins.
     def setUp(self):
         _CAPTURED.clear()
         self._restore = _install_fake_sdk()
         self.addCleanup(self._restore)
 
+    # Confirm the normal explain call passes the 20-second timeout to the SDK.
     def test_configured_timeout_reaches_the_sdk(self):
         text = GeminiClient(api_key="test-key").explain(
             {"event_type": "login_form", "host_category": "normal", "is_https": True}
@@ -138,10 +162,12 @@ class GeminiTimeoutFlowsToSdk(unittest.TestCase):
         self.assertEqual(http_options.timeout, GEMINI_TIMEOUT_MS)
         self.assertEqual(http_options.timeout, 20_000)
 
+    # Verify that the SDK receives the default model when none is supplied.
     def test_uses_the_preserved_model(self):
         GeminiClient(api_key="test-key").explain({"event_type": "login_form"})
         self.assertEqual(_CAPTURED.get("model"), DEFAULT_GEMINI_MODEL)
 
+    # Check that the generated content has no hostname field.
     def test_only_the_safe_payload_is_sent(self):
         # Mirrors SafeFeatureSummary.to_ai_payload(): no hostname is ever present.
         GeminiClient(api_key="test-key").explain(
@@ -149,6 +175,7 @@ class GeminiTimeoutFlowsToSdk(unittest.TestCase):
         )
         self.assertNotIn("hostname", _CAPTURED.get("contents", ""))
 
+    # Expect the unavailable signal immediately when no server key is set.
     def test_missing_key_still_falls_back(self):
         # Local fallback behavior must be unchanged.
         with self.assertRaises(ai_client.AIUnavailableError):
@@ -156,10 +183,12 @@ class GeminiTimeoutFlowsToSdk(unittest.TestCase):
 
 
 class TimeoutAndBudgetInvariants(unittest.TestCase):
+    # Check the configured backend deadline against the provider minimum.
     def test_backend_timeout_above_api_minimum(self):
         self.assertEqual(GEMINI_TIMEOUT_MS, 20_000)
         self.assertGreaterEqual(GEMINI_TIMEOUT_MS, MIN_ALLOWED_DEADLINE_MS)
 
+    # Keep enough browser wait time for a slow backend reply.
     def test_extension_timeout_outlasts_backend(self):
         backend_timeout = _ext_int_const("BACKEND_TIMEOUT_MS")
         self.assertEqual(backend_timeout, 25_000)
@@ -167,17 +196,20 @@ class TimeoutAndBudgetInvariants(unittest.TestCase):
         # or it would abort before a slow AI call could return.
         self.assertGreater(backend_timeout, GEMINI_TIMEOUT_MS)
 
+    # Verify both shipped configs default to unlimited.
     def test_daily_limits_disabled_by_default(self):
         # Both budgets now default to "no limit" (0 or less).
         self.assertLessEqual(AIBudgetManager().daily_limit, 0)  # backend budget
         self.assertLessEqual(_ext_int_const("DEFAULT_BUDGET_LIMIT"), 0)  # extension budget
 
+    # Reserve repeatedly and confirm the remaining-count sentinel is -1.
     def test_unlimited_budget_never_blocks(self):
         budget = AIBudgetManager()  # default: no limit
         for _ in range(50):
             self.assertTrue(budget.reserve_call())
         self.assertEqual(budget.remaining(), -1)  # -1 signals unlimited
 
+    # Verify that a positive limit blocks attempts after the configured count.
     def test_positive_limit_still_enforced(self):
         # The mechanism stays intact, so a cap can be restored via config.
         budget = AIBudgetManager(daily_limit=2)
@@ -185,6 +217,7 @@ class TimeoutAndBudgetInvariants(unittest.TestCase):
         self.assertTrue(budget.reserve_call())
         self.assertFalse(budget.reserve_call())
 
+    # Pin the default model identifier expected by the deployment.
     def test_model_preserved(self):
         self.assertEqual(DEFAULT_GEMINI_MODEL, "gemini-3.5-flash-lite")
 

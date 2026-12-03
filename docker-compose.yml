@@ -1,15 +1,23 @@
+# ============================================================================
+# Written by: Samip Kafle
+# Date: Wed Dec 02 2026
+# Description: Runs the WAM backend on the existing shared homelab network.
+# ============================================================================
+
 # Deploys the WAM backend on your homelab, joining the existing Docker
 # network where your MariaDB (and Nginx) containers already run.
 #
 #   cp .env.example .env     # then fill in .env (git-ignored)
 #   docker compose up -d --build
 #
+# =========================== Backend service ===============================
 services:
   wam-backend:
     build: .
     image: wam-backend:latest
     container_name: wam-backend
     restart: unless-stopped
+    # Load the server's private environment values at container startup.
     env_file: .env
     environment:
       # WAM_DB_HOST is the MariaDB *container/service name* on the shared network.
@@ -18,6 +26,7 @@ services:
       WAM_DB_USER: ${WAM_DB_USER}
       WAM_DB_PASSWORD: ${WAM_DB_PASSWORD}
       WAM_DB_NAME: ${WAM_DB_NAME}
+      # Optional Gemini settings stay on the backend container.
       WAM_AI_DAILY_LIMIT: ${WAM_AI_DAILY_LIMIT:-0}
       WAM_GEMINI_API_KEY: ${WAM_GEMINI_API_KEY:-}
       WAM_GEMINI_MODEL: ${WAM_GEMINI_MODEL:-gemini-3.5-flash-lite}
@@ -25,9 +34,11 @@ services:
     # with no published port. Uncomment to also expose it on the host for testing:
     # ports:
     #   - "5000:5000"
+    # Attach the service to the shared network declared below.
     networks:
       - homelab
 
+# =========================== Existing Docker network =======================
 networks:
   homelab:
     # Reuse the network your MariaDB/Nginx containers are already on.

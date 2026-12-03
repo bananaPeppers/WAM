@@ -1,3 +1,9 @@
+# ============================================================================
+# Written by: Samip Kafle
+# Date: Wed Dec 02 2026
+# Description: Receives browser requests, validates the inputs, and returns results as JSON.
+# ============================================================================
+
 """Flask app and entry point.
 
 This is the boundary between the browser extension and the backend: it
@@ -21,6 +27,7 @@ from threat_rules import ThreatAnalyzer
 REQUIRED_FIELDS = ("event_type",)
 
 
+# Assemble the production privacy guard, analyzer, budget, and Gemini client.
 def build_default_service() -> AnalysisService:
     """Wire up the real pipeline from runtime settings."""
     return AnalysisService(
@@ -34,6 +41,7 @@ def build_default_service() -> AnalysisService:
     )
 
 
+# Register Flask routes with production dependencies or injected test dependencies.
 def create_app(
     service: AnalysisService | None = None,
     repository: ThreatRepository | None = None,
@@ -42,18 +50,22 @@ def create_app(
     service = service or build_default_service()
     repository = repository or build_repository(settings.get_database_config())
 
+    # Return a simple status so callers can check whether Flask is reachable.
     @app.get("/health")
     def health():
         return jsonify({"status": "ok"})
 
+    # Expose the repository's shared threat rule descriptions.
     @app.get("/rules")
     def rules():
         return jsonify({"rules": repository.get_rules()})
 
+    # Return anonymous totals grouped by result source.
     @app.get("/stats")
     def stats():
         return jsonify({"counts": repository.get_counts()})
 
+    # Main extension endpoint. Validate the payload, run analysis, and count the outcome.
     @app.post("/analyze")
     def analyze():
         payload = request.get_json(silent=True)
@@ -79,6 +91,7 @@ def create_app(
                 400,
             )
 
+        # Require an event type before calling the analysis pipeline.
         missing = [name for name in REQUIRED_FIELDS if name not in payload]
         if missing:
             return (
@@ -91,11 +104,13 @@ def create_app(
         except ValueError as error:
             return jsonify({"error": str(error)}), 400
 
+        # Record the result category as an anonymous count.
         repository.increment_counter(result.source)
         return jsonify(result.to_dict()), 200
 
     return app
 
 
+# Run the Flask development server on loopback when launched directly.
 if __name__ == "__main__":
     create_app().run(host="127.0.0.1", port=5000, debug=True)

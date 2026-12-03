@@ -1,10 +1,18 @@
+// ============================================================================
+// Written by: Bhaskar Koirala
+// Date: Wed Dec 02 2026
+// Description: Renders the active tab's verdict and handles the monitoring settings.
+// ============================================================================
+
 /*
  * Popup: shows the current page's security overview and warning details,
  * and lets the user change settings or pause WAM on this site.
  */
+// Keep popup state and event handlers private to this script.
 (function () {
   "use strict";
 
+  // ====================== Default settings and UI labels ======================
   var DEFAULT_SETTINGS = {
     enabled: true,
     backendUrl: "http://192.168.50.20:8080/wam",
@@ -54,6 +62,9 @@
 
   var activeTab = null;
 
+  // =========================== Read browser storage ==========================
+
+  // Read saved settings, filling in missing fields from the defaults.
   function getSettings() {
     return new Promise(function (resolve) {
       chrome.storage.local.get("wam_settings", function (data) {
@@ -62,6 +73,7 @@
     });
   }
 
+  // Load the background worker's latest result for this tab, if one exists.
   function getVerdict(tabId) {
     return new Promise(function (resolve) {
       var store = chrome.storage.session || chrome.storage.local;
@@ -71,6 +83,9 @@
     });
   }
 
+  // ============================ Render the popup =============================
+
+  // Draw the status, findings, and AI note. Refresh the controls when settings are supplied.
   function render(verdict, settings) {
     var host = (activeTab && activeTab.url) ? new URL(activeTab.url).hostname : "";
     els.site.textContent = host;
@@ -88,6 +103,7 @@
       li.textContent = verdict ? "No specific warnings." : "Open a page and WAM will check it.";
       els.findings.appendChild(li);
     } else {
+      // Render each finding and its optional advice as text in a list item.
       findings.forEach(function (f) {
         var li = document.createElement("li");
         li.className = f.level || "info";
@@ -115,6 +131,7 @@
     els.pauseBtn.textContent = paused ? "Resume WAM on this site" : "Pause WAM on this site";
   }
 
+  // Set and reveal an optional text field, or hide it when there is nothing to show.
   function toggle(el, show, text) {
     if (show) {
       el.textContent = text;
@@ -124,23 +141,29 @@
     }
   }
 
+  // ========================= Settings and user actions =======================
+
+  // Persist settings so both the popup and background worker read the same values.
   function saveSettings(settings) {
     return new Promise(function (resolve) {
       chrome.storage.local.set({ wam_settings: settings }, resolve);
     });
   }
 
+  // Load the latest settings and verdict together, then redraw the popup.
   async function refresh() {
     var settings = await getSettings();
     var verdict = activeTab ? await getVerdict(activeTab.id) : null;
     render(verdict, settings);
   }
 
+  // Get the active tab's hostname for the site-specific pause button.
   function currentHost() {
     try { return new URL(activeTab.url).hostname; } catch (e) { return ""; }
   }
 
   // --- Wire up controls ---
+  // Save the monitoring switch and backend URL, then briefly confirm in the button.
   els.saveBtn.addEventListener("click", async function () {
     var settings = await getSettings();
     settings.enabled = els.enabled.checked;
@@ -150,6 +173,7 @@
     setTimeout(function () { els.saveBtn.textContent = "Save"; }, 1200);
   });
 
+  // Toggle this hostname in the pause list and request a new verdict.
   els.pauseBtn.addEventListener("click", async function () {
     var settings = await getSettings();
     var host = currentHost();
@@ -162,6 +186,7 @@
 
   els.rescanBtn.addEventListener("click", rescan);
 
+  // Ask the content script to scan again and schedule a popup refresh.
   function rescan() {
     if (!activeTab) return;
     try {
@@ -173,6 +198,7 @@
   }
 
   // --- Init ---
+  // Apply incoming verdict updates without overwriting unsaved settings in the popup.
   chrome.storage.onChanged.addListener(function (changes, area) {
     var verdictArea = chrome.storage.session ? "session" : "local";
     if (!activeTab || area !== verdictArea) return;
@@ -180,6 +206,7 @@
     if (change) render(change.newValue);
   });
 
+  // Capture the active tab and populate the popup when it first opens.
   chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
     activeTab = tabs[0] || null;
     refresh();

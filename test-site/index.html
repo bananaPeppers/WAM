@@ -1,4 +1,9 @@
 <!DOCTYPE html>
+<!-- ============================================================================
+  Written by: Bhaskar Koirala
+  Date: Wed Dec 02 2026
+  Description: Test Lab landing page linking to the demo scenarios and their expected results.
+  ============================================================================ -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -12,6 +17,7 @@
     <span class="proto-pill">Served over <strong data-proto>?</strong></span>
   </header>
 
+  <!-- Demo scenarios are grouped by the behavior they illustrate. -->
   <main>
     <h1>WAM Agent — test pages</h1>
     <p class="lede">
@@ -45,6 +51,7 @@
       </a>
 
       <!-- QR tests must arrive WITHOUT a referrer, so these links use rel="noreferrer". -->
+      <!-- QR demo links use a query marker and omit the referrer. -->
       <a class="card" href="qr-landing.html?qr=1" rel="noreferrer">
         <div class="card-head"><span class="badge info">info</span><code>qr_landing</code></div>
         <h3>QR-code landing page</h3>

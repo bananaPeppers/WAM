@@ -1,3 +1,9 @@
+<!-- ============================================================================
+  Written by: Bhaskar Koirala
+  Date: Wed Dec 02 2026
+  Description: Reference for running the frontend demo pages and interpreting their expected verdicts.
+  ============================================================================ -->
+
 # WAM Test Lab
 
 A small static site for exercising the WAM Agent browser extension. Each page

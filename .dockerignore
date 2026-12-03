@@ -1,3 +1,9 @@
+# ============================================================================
+# Written by: Samip Kafle
+# Date: Wed Dec 02 2026
+# Description: Lists local and private files that Docker should exclude from the image build context.
+# ============================================================================
+
 .git
 .gitignore
 .gitattributes
