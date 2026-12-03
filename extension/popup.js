@@ -21,6 +21,22 @@
     paused: "Paused on this site"
   };
 
+  // Plain-language source labels. These make clear whether genuine AI analysis
+  // ran, so the UI never implies AI help when only local/backend rules applied.
+  var SOURCE_LABEL = {
+    local: "Checked by local rules",
+    "local-protected": "Protected mode (local checks only)",
+    "local-only": "Local checks only — AI analysis unavailable",
+    ai: "AI-assisted analysis",
+    "ai-cached": "AI-assisted analysis (cached)",
+    paused: "Paused on this site"
+  };
+
+  // The only sources that represent a real Gemini/AI response.
+  function usedAi(verdict) {
+    return !!verdict && (verdict.source === "ai" || verdict.source === "ai-cached");
+  }
+
   var els = {
     site: document.getElementById("site"),
     card: document.getElementById("statusCard"),
@@ -62,7 +78,7 @@
     var level = verdict ? verdict.level : "safe";
     els.card.className = "status status-" + level;
     els.pill.textContent = verdict ? (LEVEL_LABEL[level] || level) : "No scan yet";
-    els.source.textContent = verdict ? ("Source: " + verdict.source) : "";
+    els.source.textContent = verdict ? (SOURCE_LABEL[verdict.source] || verdict.source) : "";
 
     els.findings.innerHTML = "";
     var findings = (verdict && verdict.findings) || [];
@@ -86,7 +102,10 @@
       });
     }
 
-    toggle(els.explanation, verdict && verdict.explanation, verdict && verdict.explanation);
+    // Only show the AI explanation when a real AI result is present, and label
+    // it as such -- never present local/backend output as AI analysis.
+    var aiExplained = usedAi(verdict) && verdict.explanation;
+    toggle(els.explanation, aiExplained, aiExplained ? ("AI note: " + verdict.explanation) : "");
     toggle(els.note, verdict && verdict.note, verdict && verdict.note);
 
     els.enabled.checked = settings.enabled;

@@ -118,7 +118,9 @@ async function handleScan(signals, tabId) {
   var hostname = signals.hostname || "";
 
   if (!settings.enabled || settings.pausedHosts.indexOf(hostname) !== -1) {
-    var paused = { hostname: hostname, level: "paused", source: "paused",
+    // Note: hostname is intentionally NOT stored on the verdict -- it is
+    // transient browsing metadata, used here only for the pause check.
+    var paused = { level: "paused", source: "paused",
       findings: [], note: "WAM is paused on this site.", ts: Date.now() };
     storeVerdict(tabId, paused);
     setBadge(tabId, "paused");
@@ -128,8 +130,8 @@ async function handleScan(signals, tabId) {
   var summary = WamLocal.buildSafeSummary(signals);
   var local = WamLocal.analyzeLocal(summary);
 
+  // hostname is deliberately omitted: it is transient and never persisted.
   var verdict = {
-    hostname: hostname,
     level: local.level,
     source: "local",
     findings: local.findings,

@@ -15,7 +15,13 @@ from ai_budget import AIBudgetManager
 from privacy_guard import PrivacyGuard, SafeFeatureSummary
 from threat_rules import ThreatAnalyzer, ThreatFinding
 
-_LOCAL_ONLY_NOTE = "AI check unavailable—local checks only."
+# Notes shown when the optional AI step did not run. They make clear that
+# ONLY local/backend rules were applied -- no AI analysis occurred.
+_LOCAL_ONLY_NOTE = "Additional AI analysis was unavailable; showing local checks only."
+_BUDGET_NOTE = (
+    "Additional AI analysis was unavailable (daily limit reached); "
+    "showing local checks only."
+)
 
 
 @dataclass(frozen=True)
@@ -76,7 +82,13 @@ class AnalysisService:
                 findings=verdict.findings,
             )
 
-        # Unclear case: reuse a cached AI result if we have one.
+        # Unclear case: a login form that passed local checks. AI help is
+        # OPTIONAL. When it is unavailable, disabled, or over budget we KEEP
+        # the "unclear" verdict (never downgrade it to "safe") and say so
+        # plainly -- the response must not look like AI analysis happened.
+
+        # Reuse a real, cached AI result if we have one for this (non-personal)
+        # feature set.
         key = summary.cache_key()
         cached = self.budget.cache_get(key)
         if cached is not None:
@@ -87,31 +99,45 @@ class AnalysisService:
                 explanation=cached.explanation,
             )
 
-        # Respect the shared daily budget before calling out.
+        # No AI configured / disabled: stay unclear, local-only. Don't even
+        # touch the budget -- nothing was called.
+        if not getattr(self.ai_client, "enabled", False):
+            return self._local_only(verdict)
+
+        # Shared daily budget spent: stay unclear, local-only.
         if not self.budget.can_call():
-            return AnalysisResult(
-                level="warning",
-                source="local-only",
-                findings=verdict.findings,
-                note=_LOCAL_ONLY_NOTE,
-            )
+            return self._local_only(verdict, _BUDGET_NOTE)
 
         try:
             explanation = self.ai_client.explain(summary.to_ai_payload())
         except AIUnavailableError:
-            return AnalysisResult(
-                level="warning",
-                source="local-only",
-                findings=verdict.findings,
-                note=_LOCAL_ONLY_NOTE,
-            )
+            # Network / quota / auth failure: stay unclear, local-only.
+            return self._local_only(verdict)
 
+        # A genuine AI explanation. Keep the local severity ("unclear") -- the
+        # AI adds context, not a threat level -- and mark source="ai" so the UI
+        # can show that real AI analysis occurred.
         self.budget.record_call()
         result = AnalysisResult(
-            level="warning",
+            level=verdict.level,
             source="ai",
             findings=verdict.findings,
             explanation=explanation,
         )
         self.budget.cache_put(key, result)
         return result
+
+    def _local_only(self, verdict, note: str = _LOCAL_ONLY_NOTE) -> AnalysisResult:
+        """Verdict for an unclear page when no AI result is available.
+
+        Preserves the local level (e.g. "unclear") and findings, flags the
+        source as ``local-only``, and carries NO explanation -- so nothing can
+        be mistaken for AI output.
+        """
+        return AnalysisResult(
+            level=verdict.level,
+            source="local-only",
+            findings=verdict.findings,
+            explanation=None,
+            note=note,
+        )
