@@ -1,2 +1,9 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Files that run on the Linux homelab must keep LF regardless of platform.
+Dockerfile      text eol=lf
+*.yml           text eol=lf
+.env.example    text eol=lf
+requirements*.txt text eol=lf
+deploy/*        text eol=lf
