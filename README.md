@@ -122,11 +122,13 @@ nano .env
 ```
 
 Set `WAM_GEMINI_API_KEY` to the key from Google AI Studio in that file.
-`WAM_GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. Leave
-`WAM_AI_DAILY_LIMIT=5` for five attempts per day in the backend worker.
-Failed attempts count toward the limit, and cached responses use no slot.
-The extension has a separate five-scan daily budget per installation.
-A blank key keeps WAM in local-only mode for ambiguous cases.
+`WAM_GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. `WAM_AI_DAILY_LIMIT`
+defaults to `0`, which means **no daily limit**; set it to a positive number
+(e.g. `5`) to cap attempts per day in the backend worker. Failed attempts
+count toward a positive limit, and cached responses use no slot. The extension
+has a separate per-install daily budget (`DEFAULT_BUDGET_LIMIT` in
+`background.js`), also `0`/unlimited by default. A blank key keeps WAM in
+local-only mode for ambiguous cases.
 
 ```bash
 docker compose up -d --build --no-deps wam-backend

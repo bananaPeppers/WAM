@@ -18,7 +18,7 @@ services:
       WAM_DB_USER: ${WAM_DB_USER}
       WAM_DB_PASSWORD: ${WAM_DB_PASSWORD}
       WAM_DB_NAME: ${WAM_DB_NAME}
-      WAM_AI_DAILY_LIMIT: ${WAM_AI_DAILY_LIMIT:-5}
+      WAM_AI_DAILY_LIMIT: ${WAM_AI_DAILY_LIMIT:-0}
       WAM_GEMINI_API_KEY: ${WAM_GEMINI_API_KEY:-}
       WAM_GEMINI_MODEL: ${WAM_GEMINI_MODEL:-gemini-3.5-flash-lite}
     # Nginx on the same network can reach this as http://wam-backend:5000

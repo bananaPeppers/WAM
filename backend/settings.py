@@ -50,4 +50,4 @@ def get_ai_daily_limit() -> int:
     env_value = os.environ.get("WAM_AI_DAILY_LIMIT")
     if env_value:
         return int(env_value)
-    return int(_from_user("AI_DAILY_LIMIT", 5))
+    return int(_from_user("AI_DAILY_LIMIT", 0))  # 0 = no limit

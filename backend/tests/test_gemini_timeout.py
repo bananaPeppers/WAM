@@ -167,9 +167,23 @@ class TimeoutAndBudgetInvariants(unittest.TestCase):
         # or it would abort before a slow AI call could return.
         self.assertGreater(backend_timeout, GEMINI_TIMEOUT_MS)
 
-    def test_daily_limits_are_five(self):
-        self.assertEqual(AIBudgetManager().daily_limit, 5)  # backend budget
-        self.assertEqual(_ext_int_const("DEFAULT_BUDGET_LIMIT"), 5)  # extension budget
+    def test_daily_limits_disabled_by_default(self):
+        # Both budgets now default to "no limit" (0 or less).
+        self.assertLessEqual(AIBudgetManager().daily_limit, 0)  # backend budget
+        self.assertLessEqual(_ext_int_const("DEFAULT_BUDGET_LIMIT"), 0)  # extension budget
+
+    def test_unlimited_budget_never_blocks(self):
+        budget = AIBudgetManager()  # default: no limit
+        for _ in range(50):
+            self.assertTrue(budget.reserve_call())
+        self.assertEqual(budget.remaining(), -1)  # -1 signals unlimited
+
+    def test_positive_limit_still_enforced(self):
+        # The mechanism stays intact, so a cap can be restored via config.
+        budget = AIBudgetManager(daily_limit=2)
+        self.assertTrue(budget.reserve_call())
+        self.assertTrue(budget.reserve_call())
+        self.assertFalse(budget.reserve_call())
 
     def test_model_preserved(self):
         self.assertEqual(DEFAULT_GEMINI_MODEL, "gemini-3.5-flash-lite")

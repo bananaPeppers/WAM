@@ -99,7 +99,9 @@ class UnclearStaysUnclear(unittest.TestCase):
 
     def test_budget_exhausted_keeps_unclear_without_calling_ai(self):
         ai = RecordingAI()
-        result = make_service(ai, daily_limit=0).analyze_raw(clean_login())
+        svc = make_service(ai, daily_limit=1)
+        self.assertTrue(svc.budget.reserve_call())  # use up the only slot
+        result = svc.analyze_raw(clean_login())
         self.assertEqual(result.level, "unclear")
         self.assertEqual(result.source, "local-only")
         self.assertIsNone(result.explanation)
@@ -115,10 +117,9 @@ class UnclearStaysUnclear(unittest.TestCase):
         self.assertEqual(len(ai.calls), 1)  # it tried, then fell back
 
     def test_unclear_never_becomes_safe(self):
+        # Disabled, failing, and working AI must all keep the login "unclear".
         for ai in (DisabledAI(), FailingAI(), RecordingAI()):
-            # RecordingAI over budget also exercises the budget branch.
-            svc = make_service(ai, daily_limit=0 if isinstance(ai, RecordingAI) else 5)
-            result = svc.analyze_raw(clean_login())
+            result = make_service(ai).analyze_raw(clean_login())
             self.assertNotEqual(result.level, "safe")
             self.assertEqual(result.level, "unclear")
 

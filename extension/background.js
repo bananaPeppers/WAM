@@ -12,7 +12,8 @@ var DEFAULT_SETTINGS = {
   backendUrl: "http://192.168.50.20:8080/wam",
   pausedHosts: []
 };
-var DEFAULT_BUDGET_LIMIT = 5;
+// Per-install daily cap on optional AI calls. 0 (or less) = no limit.
+var DEFAULT_BUDGET_LIMIT = 0;
 
 // Allow for the backend's 20-second Gemini timeout plus LAN and server overhead.
 var BACKEND_TIMEOUT_MS = 25000;
@@ -69,7 +70,9 @@ function today() {
 }
 
 // Per-install daily budget. Returns true if a call is allowed (and counts it).
+// With DEFAULT_BUDGET_LIMIT <= 0 there is no cap, so it always allows.
 function spendBudget() {
+  if (DEFAULT_BUDGET_LIMIT <= 0) return Promise.resolve(true);
   // Serialize storage updates so simultaneous tabs cannot spend the same slot.
   var next = budgetQueue.then(updateBudget);
   budgetQueue = next.catch(function () {});
@@ -79,11 +82,11 @@ function spendBudget() {
 function updateBudget() {
   return new Promise(function (resolve) {
     chrome.storage.local.get("wam_budget", function (data) {
-      var budget = data.wam_budget || { day: today(), count: 0, limit: DEFAULT_BUDGET_LIMIT };
-      if (budget.day !== today()) {
-        budget = { day: today(), count: 0, limit: budget.limit || DEFAULT_BUDGET_LIMIT };
+      var budget = data.wam_budget;
+      if (!budget || budget.day !== today()) {
+        budget = { day: today(), count: 0 };
       }
-      if (budget.count >= (budget.limit || DEFAULT_BUDGET_LIMIT)) {
+      if (budget.count >= DEFAULT_BUDGET_LIMIT) {
         resolve(false);
         return;
       }

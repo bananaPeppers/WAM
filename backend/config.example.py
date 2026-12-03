@@ -8,5 +8,5 @@ DATABASE = {
     "database": "wam",
 }
 
-# Shared server-side daily limit on optional AI calls.
-AI_DAILY_LIMIT = 5
+# Shared server-side daily cap on optional AI calls. 0 (or less) = no limit.
+AI_DAILY_LIMIT = 0

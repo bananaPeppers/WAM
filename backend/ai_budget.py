@@ -3,6 +3,8 @@
 Enforces a shared daily call limit and caches results so an identical
 warning doesn't spend budget twice. ``clock`` is injectable so the current
 day doesn't have to come from the real system clock.
+
+A ``daily_limit`` of 0 (or less) means **no limit** -- every call is allowed.
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ from typing import Callable
 class AIBudgetManager:
     def __init__(
         self,
-        daily_limit: int = 5,
+        daily_limit: int = 0,  # 0 or less = no limit
         clock: Callable[[], date] | None = None,
     ) -> None:
         self.daily_limit = daily_limit
@@ -28,17 +30,22 @@ class AIBudgetManager:
         return self._clock().isoformat()
 
     def remaining(self) -> int:
-        """Calls still allowed today (never negative)."""
+        """Calls still allowed today (never negative). ``-1`` means unlimited."""
         with self._lock:
+            if self.daily_limit <= 0:
+                return -1  # no limit
             used = self._count_by_day.get(self._today(), 0)
             return max(0, self.daily_limit - used)
 
     def reserve_call(self) -> bool:
-        """Spend one slot before an attempt, even if the provider fails."""
+        """Spend one slot before an attempt, even if the provider fails.
+
+        Always succeeds when there is no limit (``daily_limit <= 0``).
+        """
         with self._lock:
             today = self._today()
             used = self._count_by_day.get(today, 0)
-            if used >= self.daily_limit:
+            if self.daily_limit > 0 and used >= self.daily_limit:
                 return False
             self._count_by_day[today] = used + 1
             return True
