@@ -21,8 +21,9 @@
 
   var LEVEL_LABEL = {
     safe: "Looks safe",
-    warning: "Be careful",
-    danger: "Warning",
+    info: "Heads up",
+    warning: "Warning",
+    danger: "Danger",
     unclear: "Needs a closer look",
     "local-only": "Checked locally only",
     limited: "Limited check",

@@ -57,6 +57,7 @@ function backendPayload(signals) {
 var BADGE = {
   danger: { text: "!", color: "#c0392b" },
   warning: { text: "!", color: "#e67e22" },
+  info: { text: "i", color: "#2980b9" },
   unclear: { text: "?", color: "#e67e22" },
   "local-only": { text: "?", color: "#e67e22" },
   limited: { text: "~", color: "#7f8c8d" },
