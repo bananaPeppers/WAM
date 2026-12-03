@@ -1,0 +1,179 @@
+"""Regression tests for the Gemini request timeout and related invariants.
+
+Background: the Google GenAI API rejected an 8s deadline with
+"Manually set deadline 8s is too short. Minimum allowed deadline is 10s."
+These tests pin the timeout above that minimum, prove the value actually
+reaches the SDK call, and guard the companion constants (extension timeout,
+daily limits, model) without needing the real SDK, a network, or a key.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import sys
+import types
+import unittest
+
+BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if BACKEND not in sys.path:
+    sys.path.insert(0, BACKEND)
+REPO = os.path.dirname(BACKEND)
+
+from ai_budget import AIBudgetManager  # noqa: E402
+import ai_client  # noqa: E402
+from ai_client import DEFAULT_GEMINI_MODEL, GEMINI_TIMEOUT_MS, GeminiClient  # noqa: E402
+
+# The Google GenAI API's documented minimum request deadline.
+MIN_ALLOWED_DEADLINE_MS = 10_000
+
+
+def _ext_int_const(name: str) -> int:
+    """Read an integer `var NAME = <int>` from extension/background.js."""
+    path = os.path.join(REPO, "extension", "background.js")
+    with open(path, "r", encoding="utf-8") as handle:
+        text = handle.read()
+    match = re.search(r"var\s+" + re.escape(name) + r"\s*=\s*(\d+)", text)
+    assert match, name + " not found in background.js"
+    return int(match.group(1))
+
+
+# --- A minimal fake of the google-genai SDK --------------------------------
+
+_CAPTURED: dict = {}
+
+
+class _FakeHttpOptions:
+    def __init__(self, timeout=None, retry_options=None):
+        self.timeout = timeout
+        self.retry_options = retry_options
+
+
+class _FakeHttpRetryOptions:
+    def __init__(self, attempts=1):
+        self.attempts = attempts
+
+
+class _FakeGenerateContentConfig:
+    def __init__(self, system_instruction=None, max_output_tokens=None):
+        self.system_instruction = system_instruction
+        self.max_output_tokens = max_output_tokens
+
+
+class _FakeResponse:
+    text = "Confirm the web address matches the service you expect."
+
+
+class _FakeModels:
+    def generate_content(self, model=None, contents=None, config=None):
+        _CAPTURED["model"] = model
+        _CAPTURED["contents"] = contents
+        return _FakeResponse()
+
+
+class _FakeClient:
+    def __init__(self, api_key=None, vertexai=False, http_options=None):
+        _CAPTURED["http_options"] = http_options
+        self.models = _FakeModels()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+class _FakeAPIError(Exception):
+    def __init__(self, code=0):
+        super().__init__("fake")
+        self.code = code
+
+
+def _install_fake_sdk():
+    """Register a fake `google.genai` tree; returns a restore() callable."""
+    names = ["google", "google.genai", "google.genai.errors", "google.genai.types"]
+    saved = {name: sys.modules.get(name) for name in names}
+
+    genai_mod = types.ModuleType("google.genai")
+    genai_mod.Client = _FakeClient
+    errors_mod = types.ModuleType("google.genai.errors")
+    errors_mod.APIError = _FakeAPIError
+    types_mod = types.ModuleType("google.genai.types")
+    types_mod.HttpOptions = _FakeHttpOptions
+    types_mod.HttpRetryOptions = _FakeHttpRetryOptions
+    types_mod.GenerateContentConfig = _FakeGenerateContentConfig
+    genai_mod.errors = errors_mod
+    genai_mod.types = types_mod
+    google_mod = types.ModuleType("google")
+    google_mod.genai = genai_mod
+
+    sys.modules["google"] = google_mod
+    sys.modules["google.genai"] = genai_mod
+    sys.modules["google.genai.errors"] = errors_mod
+    sys.modules["google.genai.types"] = types_mod
+
+    def restore():
+        for name, module in saved.items():
+            if module is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = module
+
+    return restore
+
+
+class GeminiTimeoutFlowsToSdk(unittest.TestCase):
+    def setUp(self):
+        _CAPTURED.clear()
+        self._restore = _install_fake_sdk()
+        self.addCleanup(self._restore)
+
+    def test_configured_timeout_reaches_the_sdk(self):
+        text = GeminiClient(api_key="test-key").explain(
+            {"event_type": "login_form", "host_category": "normal", "is_https": True}
+        )
+        self.assertTrue(text)  # fallback not triggered
+        http_options = _CAPTURED.get("http_options")
+        self.assertIsNotNone(http_options, "SDK client was not constructed")
+        self.assertEqual(http_options.timeout, GEMINI_TIMEOUT_MS)
+        self.assertEqual(http_options.timeout, 20_000)
+
+    def test_uses_the_preserved_model(self):
+        GeminiClient(api_key="test-key").explain({"event_type": "login_form"})
+        self.assertEqual(_CAPTURED.get("model"), DEFAULT_GEMINI_MODEL)
+
+    def test_only_the_safe_payload_is_sent(self):
+        # Mirrors SafeFeatureSummary.to_ai_payload(): no hostname is ever present.
+        GeminiClient(api_key="test-key").explain(
+            {"event_type": "login_form", "host_category": "normal"}
+        )
+        self.assertNotIn("hostname", _CAPTURED.get("contents", ""))
+
+    def test_missing_key_still_falls_back(self):
+        # Local fallback behavior must be unchanged.
+        with self.assertRaises(ai_client.AIUnavailableError):
+            GeminiClient(api_key=None).explain({"event_type": "login_form"})
+
+
+class TimeoutAndBudgetInvariants(unittest.TestCase):
+    def test_backend_timeout_above_api_minimum(self):
+        self.assertEqual(GEMINI_TIMEOUT_MS, 20_000)
+        self.assertGreaterEqual(GEMINI_TIMEOUT_MS, MIN_ALLOWED_DEADLINE_MS)
+
+    def test_extension_timeout_outlasts_backend(self):
+        backend_timeout = _ext_int_const("BACKEND_TIMEOUT_MS")
+        self.assertEqual(backend_timeout, 25_000)
+        # The extension must wait longer than the backend's own Gemini deadline,
+        # or it would abort before a slow AI call could return.
+        self.assertGreater(backend_timeout, GEMINI_TIMEOUT_MS)
+
+    def test_daily_limits_are_five(self):
+        self.assertEqual(AIBudgetManager().daily_limit, 5)  # backend budget
+        self.assertEqual(_ext_int_const("DEFAULT_BUDGET_LIMIT"), 5)  # extension budget
+
+    def test_model_preserved(self):
+        self.assertEqual(DEFAULT_GEMINI_MODEL, "gemini-3.5-flash-lite")
+
+
+if __name__ == "__main__":
+    unittest.main()

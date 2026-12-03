@@ -14,8 +14,8 @@ var DEFAULT_SETTINGS = {
 };
 var DEFAULT_BUDGET_LIMIT = 5;
 
-// Allow for the backend's 8-second Gemini timeout plus LAN and server overhead.
-var BACKEND_TIMEOUT_MS = 12000;
+// Allow for the backend's 20-second Gemini timeout plus LAN and server overhead.
+var BACKEND_TIMEOUT_MS = 25000;
 var pendingScans = new Map();
 var budgetQueue = Promise.resolve();
 

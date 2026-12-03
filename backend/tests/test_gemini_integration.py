@@ -10,16 +10,22 @@ from threading import Barrier
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from google.genai import errors
+try:
+    from google.genai import errors
+    _SDK_AVAILABLE = True
+except ImportError:  # the google-genai SDK is only installed in the container image
+    errors = None
+    _SDK_AVAILABLE = False
 
 from test_analysis_service import clean_login, make_service
 
-from ai_client import GeminiClient
+from ai_client import GEMINI_TIMEOUT_MS, GeminiClient
 from app import create_app
 from privacy_guard import PrivacyGuard
 from repository import InMemoryThreatRepository
 
 
+@unittest.skipUnless(_SDK_AVAILABLE, "google-genai SDK not installed")
 class GeminiIntegration(unittest.TestCase):
     def setUp(self):
         env = patch.dict(
@@ -60,7 +66,9 @@ class GeminiIntegration(unittest.TestCase):
         self.assertNotIn(signals["hostname"], request["contents"])
         self.assertNotIn("hostname", json.loads(request["contents"]))
         options = self.sdk_client.call_args.kwargs["http_options"]
-        self.assertEqual(options.timeout, 8000)
+        self.assertEqual(options.timeout, GEMINI_TIMEOUT_MS)
+        self.assertEqual(options.timeout, 20_000)
+        self.assertGreaterEqual(options.timeout, 10_000)  # API minimum deadline
         self.assertEqual(options.retry_options.attempts, 1)
 
     def test_environment_overrides_model(self):

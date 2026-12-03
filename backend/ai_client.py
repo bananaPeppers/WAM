@@ -13,7 +13,9 @@ import logging
 
 
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
-GEMINI_TIMEOUT_MS = 8_000
+# The Google GenAI API rejects deadlines under 10s ("Minimum allowed deadline
+# is 10s"). Keep comfortably above that minimum.
+GEMINI_TIMEOUT_MS = 20_000
 _LOGGER = logging.getLogger(__name__)
 _SYSTEM_INSTRUCTION = (
     "You are a browser safety helper. In one or two plain sentences, suggest "
