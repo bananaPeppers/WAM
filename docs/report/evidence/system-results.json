@@ -1,0 +1,513 @@
+{
+  "run_at": "2026-12-04 21:11:54",
+  "stats_before_shutdown": {
+    "counts": {
+      "ai": 1,
+      "ai-cached": 1,
+      "local": 1,
+      "local-only": 1
+    }
+  },
+  "passed": 16,
+  "total": 16,
+  "results": [
+    {
+      "id": "SYS-01",
+      "title": "Safe HTTPS page is reported as safe",
+      "steps": [
+        "Open https://wam-lab.test/safe-page.html",
+        "Open the WAM popup"
+      ],
+      "url": "https://wam-lab.test/safe-page.html",
+      "expected": {
+        "level": "safe",
+        "source": "local",
+        "badge": "OK",
+        "backend_requests": 0
+      },
+      "actual": {
+        "level": "safe",
+        "source": "local",
+        "codes": [],
+        "note": null,
+        "explanation": null,
+        "badge": "OK",
+        "backend_requests": 0
+      },
+      "status": "PASS",
+      "screenshot": "sys01-safe"
+    },
+    {
+      "id": "SYS-02",
+      "title": "Password form over HTTP -> danger (local, no network)",
+      "steps": [
+        "Open http://wam-lab.test/insecure-password.html",
+        "Read badge and popup"
+      ],
+      "url": "http://wam-lab.test/insecure-password.html",
+      "expected": {
+        "level": "danger",
+        "source": "local",
+        "codes": [
+          "insecure_password_field"
+        ],
+        "badge": "!",
+        "backend_requests": 0
+      },
+      "actual": {
+        "level": "danger",
+        "source": "local",
+        "codes": [
+          "insecure_password_field"
+        ],
+        "note": null,
+        "explanation": null,
+        "badge": "!",
+        "backend_requests": 0
+      },
+      "status": "PASS",
+      "screenshot": "sys02-insecure-password"
+    },
+    {
+      "id": "SYS-03",
+      "title": "Login form posting to another site -> danger",
+      "steps": [
+        "Open https://wam-lab.test/cross-origin-login.html"
+      ],
+      "url": "https://wam-lab.test/cross-origin-login.html",
+      "expected": {
+        "level": "danger",
+        "source": "local",
+        "codes": [
+          "cross_origin_login_form"
+        ],
+        "backend_requests": 0
+      },
+      "actual": {
+        "level": "danger",
+        "source": "local",
+        "codes": [
+          "cross_origin_login_form"
+        ],
+        "note": null,
+        "explanation": null,
+        "badge": "!",
+        "backend_requests": 0
+      },
+      "status": "PASS",
+      "screenshot": "sys03-cross-origin-login"
+    },
+    {
+      "id": "SYS-04a",
+      "title": "Plain HTTP page -> warning",
+      "steps": [
+        "Open http://wam-lab.test/insecure-page.html"
+      ],
+      "url": "http://wam-lab.test/insecure-page.html",
+      "expected": {
+        "level": "warning",
+        "codes": [
+          "insecure_page"
+        ],
+        "backend_requests": 0
+      },
+      "actual": {
+        "level": "warning",
+        "source": "local",
+        "codes": [
+          "insecure_page"
+        ],
+        "note": null,
+        "explanation": null,
+        "badge": "!",
+        "backend_requests": 0
+      },
+      "status": "PASS",
+      "screenshot": "sys04a-insecure-page"
+    },
+    {
+      "id": "SYS-04b",
+      "title": "Non-login form posting cross-site -> warning",
+      "steps": [
+        "Open https://wam-lab.test/cross-origin-form.html"
+      ],
+      "url": "https://wam-lab.test/cross-origin-form.html",
+      "expected": {
+        "level": "warning",
+        "codes": [
+          "cross_origin_form"
+        ],
+        "backend_requests": 0
+      },
+      "actual": {
+        "level": "warning",
+        "source": "local",
+        "codes": [
+          "cross_origin_form"
+        ],
+        "note": null,
+        "explanation": null,
+        "badge": "!",
+        "backend_requests": 0
+      },
+      "status": "PASS",
+      "screenshot": "sys04b-cross-origin-form"
+    },
+    {
+      "id": "SYS-05",
+      "title": "Risky download links (.exe/.apk/.ps1) -> warning",
+      "steps": [
+        "Open https://wam-lab.test/risky-download.html"
+      ],
+      "url": "https://wam-lab.test/risky-download.html",
+      "expected": {
+        "level": "warning",
+        "codes": [
+          "risky_download_link"
+        ],
+        "backend_requests": 0
+      },
+      "actual": {
+        "level": "warning",
+        "source": "local",
+        "codes": [
+          "risky_download_link"
+        ],
+        "note": null,
+        "explanation": null,
+        "badge": "!",
+        "backend_requests": 0
+      },
+      "status": "PASS",
+      "screenshot": "sys05-risky-download"
+    },
+    {
+      "id": "SYS-06a",
+      "title": "Page opened from a QR code (no referrer, ?qr=1) -> info",
+      "steps": [
+        "Navigate directly (empty referrer) to qr-landing.html?qr=1"
+      ],
+      "url": "https://wam-lab.test/qr-landing.html?qr=1",
+      "expected": {
+        "level": "info",
+        "codes": [
+          "qr_landing"
+        ],
+        "badge": "i"
+      },
+      "actual": {
+        "level": "info",
+        "source": "local",
+        "codes": [
+          "qr_landing"
+        ],
+        "note": null,
+        "explanation": null,
+        "badge": "i",
+        "backend_requests": 0
+      },
+      "status": "PASS",
+      "screenshot": "sys06a-qr-landing"
+    },
+    {
+      "id": "SYS-06b",
+      "title": "QR code leading to a login page -> warning",
+      "steps": [
+        "Navigate directly to qr-login.html?qr=1"
+      ],
+      "url": "https://wam-lab.test/qr-login.html?qr=1",
+      "expected": {
+        "level": "warning",
+        "codes": [
+          "qr_landing_login"
+        ]
+      },
+      "actual": {
+        "level": "warning",
+        "source": "local",
+        "codes": [
+          "qr_landing_login"
+        ],
+        "note": null,
+        "explanation": null,
+        "badge": "!",
+        "backend_requests": 0
+      },
+      "status": "PASS",
+      "screenshot": "sys06b-qr-login"
+    },
+    {
+      "id": "SYS-07",
+      "title": "Unclear HTTPS login -> backend -> AI advice; privacy canaries",
+      "steps": [
+        "Open https://wam-lab.test/clean-login.html",
+        "Wait for local 'unclear' verdict and backend AI reply",
+        "Type canary e-mail/password into the form",
+        "Trigger a re-scan",
+        "Inspect every /analyze body the backend received"
+      ],
+      "url": "https://wam-lab.test/clean-login.html",
+      "expected": {
+        "level": "unclear",
+        "source": "ai",
+        "rescan_source": "ai-cached",
+        "badge": "?"
+      },
+      "actual": {
+        "level": "unclear",
+        "source": "ai-cached",
+        "codes": [
+          "login_form_detected"
+        ],
+        "note": null,
+        "explanation": "A sign-in form passed WAM's basic checks. Before typing your password, confirm the address bar shows the exact site you expect.",
+        "badge": "?",
+        "backend_requests": 2,
+        "first_scan": {
+          "level": "unclear",
+          "source": "ai",
+          "explanation": "A sign-in form passed WAM's basic checks. Before typing your password, confirm the address bar shows the exact site you expect."
+        },
+        "extra": {
+          "requests_checked": 2,
+          "keys_seen": [
+            "event_type",
+            "form_posts_cross_origin",
+            "has_cross_origin_download_link",
+            "has_download_link",
+            "has_password_field",
+            "has_qr_landing_signal",
+            "has_risky_download_link",
+            "hostname",
+            "is_https",
+            "link_count"
+          ],
+          "disallowed_keys": [],
+          "canaries_found": []
+        }
+      },
+      "status": "PASS",
+      "screenshot": "sys07-ai-login"
+    },
+    {
+      "id": "SYS-08",
+      "title": "Deceptive nested hostname login -> backend escalates to danger",
+      "steps": [
+        "Open https://login.bank.com.evil.net/clean-login.html",
+        "Local rules say 'unclear'; backend hostname checks run"
+      ],
+      "url": "https://login.bank.com.evil.net/clean-login.html",
+      "expected": {
+        "level": "danger",
+        "codes": [
+          "suspicious_hostname_nesting"
+        ],
+        "backend_requests": 1
+      },
+      "actual": {
+        "level": "danger",
+        "source": "local",
+        "codes": [
+          "suspicious_hostname_nesting"
+        ],
+        "note": null,
+        "explanation": null,
+        "badge": "!",
+        "backend_requests": 1
+      },
+      "status": "PASS",
+      "screenshot": "sys08-nested-hostname"
+    },
+    {
+      "id": "SYS-09",
+      "title": "Protected webmail: limited check, no backend request",
+      "steps": [
+        "Open https://mail.google.com/mail/u/0/ (fixture inbox with canaries)",
+        "Count /analyze requests during the visit"
+      ],
+      "url": "https://mail.google.com/mail/u/0/",
+      "expected": {
+        "level": "limited",
+        "codes": [
+          "protected_mode_active"
+        ],
+        "backend_requests": 0,
+        "badge": "~"
+      },
+      "actual": {
+        "level": "limited",
+        "source": "local",
+        "codes": [
+          "protected_mode_active"
+        ],
+        "note": null,
+        "explanation": null,
+        "badge": "~",
+        "backend_requests": 0
+      },
+      "status": "PASS",
+      "screenshot": "sys09-webmail"
+    },
+    {
+      "id": "SYS-10",
+      "title": "Pause and resume WAM on a site from the popup",
+      "steps": [
+        "Open risky-download.html (warning)",
+        "Click 'Pause WAM on this site'",
+        "Click 'Resume WAM on this site'"
+      ],
+      "url": "https://wam-lab.test/risky-download.html",
+      "expected": {
+        "after_pause": "paused, no findings",
+        "after_resume": "warning again"
+      },
+      "actual": {
+        "after_pause": "paused",
+        "badge_paused": "",
+        "after_resume": "warning"
+      },
+      "status": "PASS",
+      "screenshot": "sys10-paused"
+    },
+    {
+      "id": "SYS-11",
+      "title": "Invalid / personal input is rejected by the gateway",
+      "steps": [
+        "POST five malformed or personal payloads to /analyze",
+        "Check /health afterwards"
+      ],
+      "url": "http://127.0.0.1:5000/analyze",
+      "expected": {
+        "each": "HTTP 400, value never echoed",
+        "health": 200
+      },
+      "actual": {
+        "personal field (password)": {
+          "status": 400,
+          "body": {
+            "error": "Personal information is not accepted.",
+            "fields": [
+              "password"
+            ]
+          }
+        },
+        "personal field (email)": {
+          "status": 400,
+          "body": {
+            "error": "Personal information is not accepted.",
+            "fields": [
+              "email"
+            ]
+          }
+        },
+        "unexpected field": {
+          "status": 400,
+          "body": {
+            "error": "Unexpected fields.",
+            "fields": [
+              "protected_mode"
+            ]
+          }
+        },
+        "missing event_type": {
+          "status": 400,
+          "body": {
+            "error": "Missing required fields.",
+            "fields": [
+              "event_type"
+            ]
+          }
+        },
+        "non-JSON body": {
+          "status": 400,
+          "body": {
+            "error": "A JSON object body is required."
+          }
+        },
+        "health": 200
+      },
+      "status": "PASS",
+      "screenshot": null
+    },
+    {
+      "id": "SYS-12",
+      "title": "AI provider outage -> stays 'unclear', local checks only",
+      "steps": [
+        "Switch Gemini stand-in to HTTP 503",
+        "Open a clean HTTPS login (new case)"
+      ],
+      "url": "https://wam-lab.test/clean-login-2.html",
+      "expected": {
+        "level": "unclear",
+        "source": "local-only",
+        "backend_requests": 1
+      },
+      "actual": {
+        "level": "unclear",
+        "source": "local-only",
+        "codes": [
+          "login_form_detected"
+        ],
+        "note": "Additional AI analysis was unavailable; showing local checks only.",
+        "explanation": null,
+        "badge": "?",
+        "backend_requests": 1
+      },
+      "status": "PASS",
+      "screenshot": "sys12-ai-outage"
+    },
+    {
+      "id": "SYS-13",
+      "title": "Backend offline -> extension still warns locally",
+      "steps": [
+        "Stop the Flask backend",
+        "Open a clean HTTPS login and an HTTP password page"
+      ],
+      "url": "https://wam-lab.test/clean-login-3.html",
+      "expected": {
+        "level": "unclear",
+        "source": "local-only"
+      },
+      "actual": {
+        "level": "unclear",
+        "source": "local-only",
+        "codes": [
+          "login_form_detected"
+        ],
+        "note": "AI check unavailable\u2014local checks only.",
+        "explanation": null,
+        "badge": "?",
+        "backend_requests": 0
+      },
+      "status": "PASS",
+      "screenshot": "sys13-backend-offline"
+    },
+    {
+      "id": "SYS-13b",
+      "title": "Backend offline: local danger rules still work",
+      "steps": [
+        "(backend still stopped) Open http://wam-lab.test/insecure-password.html"
+      ],
+      "url": "http://wam-lab.test/insecure-password.html",
+      "expected": {
+        "level": "danger",
+        "codes": [
+          "insecure_password_field"
+        ]
+      },
+      "actual": {
+        "level": "danger",
+        "source": "local",
+        "codes": [
+          "insecure_password_field"
+        ],
+        "note": null,
+        "explanation": null,
+        "badge": "!",
+        "backend_requests": 0
+      },
+      "status": "PASS",
+      "screenshot": null
+    }
+  ]
+}

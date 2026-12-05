@@ -21,3 +21,4 @@ backend/config.py
 .idea/
 .DS_Store
 Thumbs.db
+e2e/out/

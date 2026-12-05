@@ -1,0 +1,6 @@
+# Test-only dependencies for the WAM Agent test suites.
+# Installed on top of the base requirements.
+-r requirements.txt
+
+google-genai>=1.56  # lets the Gemini SDK-integration tests run (they skip without it)
+playwright>=1.40    # end-to-end system tests (then: python -m playwright install chromium)

@@ -1,0 +1,45 @@
+test_CT_PG_01_normal_clean_login_becomes_safe_summary (test_components.CT1_PrivacyGuardComponent.test_CT_PG_01_normal_clean_login_becomes_safe_summary)
+Normal: raw signals -> approved summary; hostname used then dropped. ... ok
+test_CT_PG_02_edge_unicode_webmail_vs_nested_lookalike (test_components.CT1_PrivacyGuardComponent.test_CT_PG_02_edge_unicode_webmail_vs_nested_lookalike)
+Edge: Unicode-dot spelling of Gmail is protected; a nested ... ok
+test_CT_PG_03_error_personal_fields_dropped_and_bad_input_refused (test_components.CT1_PrivacyGuardComponent.test_CT_PG_03_error_personal_fields_dropped_and_bad_input_refused)
+Error: personal / unknown keys never reach the summary; a non-dict ... ok
+test_CT_TA_01_normal_plain_http_page_is_warning (test_components.CT2_ThreatAnalyzerComponent.test_CT_TA_01_normal_plain_http_page_is_warning)
+Normal: HTTP page without a password -> one 'insecure_page' warning. ... ok
+test_CT_TA_02_edge_many_findings_take_the_highest_severity (test_components.CT2_ThreatAnalyzerComponent.test_CT_TA_02_edge_many_findings_take_the_highest_severity)
+Edge: several rules fire at once; overall level is the maximum ... ok
+test_CT_TA_03_error_protected_mode_overrides_risky_signals (test_components.CT2_ThreatAnalyzerComponent.test_CT_TA_03_error_protected_mode_overrides_risky_signals)
+Error/guard case: on exact protected webmail the analyzer refuses to ... ok
+test_CT_AS_01_normal_unclear_login_gets_ai_explanation (test_components.CT3_AnalysisServiceComponent.test_CT_AS_01_normal_unclear_login_gets_ai_explanation)
+Normal: unclear login -> one AI call with the sanitised payload. ... ok
+test_CT_AS_02_edge_cache_hit_and_quota_boundary (test_components.CT3_AnalysisServiceComponent.test_CT_AS_02_edge_cache_hit_and_quota_boundary)
+Edge: a repeat of the same case is served from cache (no 2nd call); ... ok
+test_CT_AS_03_error_ai_outage_keeps_unclear_and_is_not_cached (test_components.CT3_AnalysisServiceComponent.test_CT_AS_03_error_ai_outage_keeps_unclear_and_is_not_cached)
+Error: provider failure -> 'unclear' kept, local-only, no ... ok
+test_CT_AI_01_normal_explanation_and_request_configuration (test_components.CT4_GeminiAdapterComponent.test_CT_AI_01_normal_explanation_and_request_configuration)
+Normal: text is trimmed; request uses 20 s timeout, 1 attempt, the ... ok
+test_CT_AI_02_edge_blank_reply_is_treated_as_unavailable (test_components.CT4_GeminiAdapterComponent.test_CT_AI_02_edge_blank_reply_is_treated_as_unavailable)
+Edge: an empty / whitespace reply is not shown as AI output. ... Gemini returned no explanation.
+ok
+test_CT_AI_03_error_provider_failures_are_translated_without_leaks (test_components.CT4_GeminiAdapterComponent.test_CT_AI_03_error_provider_failures_are_translated_without_leaks)
+Error: HTTP 429 / transport crash / missing key all become ... Gemini API request failed (HTTP 429).
+Gemini request or response processing failed.
+ok
+test_CT_GW_01_normal_valid_request_returns_verdict_and_counts_it (test_components.CT5_FlaskGatewayComponent.test_CT_GW_01_normal_valid_request_returns_verdict_and_counts_it)
+Normal: a valid extension payload -> 200, AI verdict, counter +1. ... ok
+test_CT_GW_02_edge_server_derived_and_unknown_fields_rejected (test_components.CT5_FlaskGatewayComponent.test_CT_GW_02_edge_server_derived_and_unknown_fields_rejected)
+Edge: fields the server derives itself (protected_mode) or does not ... ok
+test_CT_GW_03_error_malformed_and_personal_requests (test_components.CT5_FlaskGatewayComponent.test_CT_GW_03_error_malformed_and_personal_requests)
+Error: non-JSON body, JSON array, missing event_type and a personal ... ok
+test_CT_RP_01_normal_default_store_serves_rules_and_counts (test_components.CT6_RepositoryComponent.test_CT_RP_01_normal_default_store_serves_rules_and_counts)
+Normal: no DB configured -> in-memory store; /rules returns the 4 ... ok
+test_CT_RP_02_edge_counters_are_per_source_and_rules_are_copies (test_components.CT6_RepositoryComponent.test_CT_RP_02_edge_counters_are_per_source_and_rules_are_copies)
+Edge: counters are kept separately per verdict source, and callers ... ok
+test_CT_RP_03_error_unreachable_mariadb_falls_back_to_memory (test_components.CT6_RepositoryComponent.test_CT_RP_03_error_unreachable_mariadb_falls_back_to_memory)
+Error: a configured but unreachable MariaDB (or missing driver) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 2.429s
+
+OK
+[WAM] MariaDB unavailable ((2003, "Can't connect to MySQL server on '127.0.0.1' ([WinError 10061] No connection could be made because the target machine actively refused it)")); using in-memory storage.

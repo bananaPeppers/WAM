@@ -23,30 +23,41 @@ WAM/
 │  ├─ ai_client.py          optional Gemini client (disabled without a key)
 │  ├─ repository.py         shared storage (in-memory default / MariaDB)
 │  ├─ settings.py           config + environment loading
-│  └─ config.example.py     copy to config.py for your self-hosted MariaDB
+│  ├─ config.example.py     copy to config.py for your self-hosted MariaDB
+│  └─ tests/                backend regression + Assignment 5 component tests
 ├─ extension/               browser extension (Manifest V3, plain JavaScript)
+│  ├─ tests/                Node tests for the browser local engine
 │  ├─ manifest.json
 │  ├─ content.js            page scanner (structure only, never reads values)
 │  ├─ background.js         background worker + optional AI call
 │  ├─ wam-local.js          shared local privacy guard + threat analyzer
 │  ├─ popup.html / popup.js / popup.css   overview, warnings, settings
+├─ e2e/                     end-to-end system tests (Playwright + real backend)
 ├─ test-site/               WAM Test Lab: one static page per check
-├─ docs/                    final project report (PDF)
+├─ docs/                    final project report (PDF) and test evidence
 ├─ deploy/, Dockerfile, docker-compose.yml   homelab deployment
-└─ requirements.txt
+├─ requirements.txt         runtime dependencies
+└─ requirements-test.txt    test-only dependencies
 ```
 
 ---
 
 ## Installation (Windows / PowerShell)
 
-1. Install Python 3 (3.10 or newer). Check it:
+1. Get the code (final code is on the **`main`** branch):
+
+   ```powershell
+   git clone https://github.com/bananaPeppers/WAM.git
+   cd WAM
+   ```
+
+2. Install Python 3 (3.10 or newer). Check it:
 
    ```powershell
    python --version
    ```
 
-2. From the project folder, install the one required dependency (Flask):
+3. From the project folder, install the one required dependency (Flask):
 
    ```powershell
    python -m pip install -r requirements.txt
@@ -74,6 +85,55 @@ The gateway listens on `http://127.0.0.1:5000`. Endpoints:
 
 `/analyze` **rejects** any request that contains a personal field (e.g.
 `password`, `email`, `page_text`) or any field outside the approved allow-list.
+
+---
+
+## Running the tests
+
+All automated tests run offline. They need no API key, database, or internet
+connection: Gemini and MariaDB are replaced at their network boundaries with
+simulated responses and in-memory storage. Run every command from the
+repository root.
+
+Install the test dependencies (Python 3.10+, Node.js 18+ for step 2):
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m playwright install chromium
+```
+
+1. **Backend tests** — the 39 regression tests plus the 18 Assignment 5
+   backend component tests (57 in total):
+
+   ```powershell
+   python -m unittest discover -s backend\tests -v
+   ```
+
+   Only the Assignment 5 backend component tests (6 components x 3 cases):
+
+   ```powershell
+   python -m unittest discover -s backend\tests -p "test_components.py" -v
+   ```
+
+2. **Browser local engine component tests** (3 tests, no install needed):
+
+   ```powershell
+   node --test extension\tests\wam-local.test.js
+   ```
+
+   Steps 1 and 2 together are the 21 Assignment 5 component tests.
+
+3. **End-to-end system tests** (16 scenarios). This loads the real extension
+   into Chromium, browses the Test Lab pages and drives the real Flask
+   backend with a simulated Gemini reply:
+
+   ```powershell
+   python e2e\run_system_tests.py
+   ```
+
+   Results go to `e2e/out/results.json` (git-ignored). The script also writes
+   screenshots to `docs/report/evidence/`, which holds the evidence used in
+   the final report.
 
 ---
 
