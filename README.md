@@ -25,15 +25,13 @@ WAM/
 │  ├─ settings.py           config + environment loading
 │  └─ config.example.py     copy to config.py for your self-hosted MariaDB
 ├─ extension/               browser extension (Manifest V3, plain JavaScript)
-│  ├─ tests/                Node tests for the local engine
 │  ├─ manifest.json
 │  ├─ content.js            page scanner (structure only, never reads values)
 │  ├─ background.js         background worker + optional AI call
 │  ├─ wam-local.js          shared local privacy guard + threat analyzer
 │  ├─ popup.html / popup.js / popup.css   overview, warnings, settings
-├─ e2e/                     end-to-end system tests (Playwright + real backend)
 ├─ test-site/               WAM Test Lab: one static page per check
-├─ docs/                    final report (PDF) and test evidence
+├─ docs/                    final project report (PDF)
 ├─ deploy/, Dockerfile, docker-compose.yml   homelab deployment
 └─ requirements.txt
 ```
@@ -76,38 +74,6 @@ The gateway listens on `http://127.0.0.1:5000`. Endpoints:
 
 `/analyze` **rejects** any request that contains a personal field (e.g.
 `password`, `email`, `page_text`) or any field outside the approved allow-list.
-
----
-
-## Running the tests
-
-The final code is on the **`main`** branch. All automated tests run offline:
-no API key, database, or network is needed (Gemini and MariaDB are replaced
-at their network boundaries).
-
-```powershell
-# 1. Backend unit, component and gateway tests (57 tests).
-#    google-genai is optional; without it the 7 SDK-integration tests skip.
-python -m pip install -r requirements.txt
-python -m pip install "google-genai>=1.56"
-python -m unittest discover -s backend\tests -v
-
-#    Only the Assignment 5 component tests (6 components x 3 cases):
-python -m unittest discover -s backend\tests -p "test_components.py" -v
-
-# 2. Browser-side local engine tests (Node 18+, 3 tests):
-node --test extension\tests\wam-local.test.js
-
-# 3. End-to-end system tests (16 scenarios). Loads the real extension into
-#    Chromium, browses the Test Lab pages and drives the real Flask backend.
-python -m pip install playwright flask
-python -m playwright install chromium
-python e2e\run_system_tests.py
-```
-
-The system tests write `e2e/out/results.json` and screenshots to
-`docs/report/evidence/`. The final project report is
-`docs/WAM_Final_Project_Report.pdf`.
 
 ---
 
